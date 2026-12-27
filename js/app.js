@@ -48,7 +48,7 @@ function prepara(id){
     ${c.modo==='solo'&&g.max>2?`<div class="op"><span>Rivales de la CPU</span>${sel('riv',rango(g.max-1).map(i=>[i+1,i+1]),c.riv)}</div>`:''}
     ${c.modo==='local'?`<div class="op"><span>Jugadores</span><div class="loc">${c.loc.map((x,i)=>`<div><i style="background:${(g.colores?g.colores(c.loc.length):COLORES)[i]}"></i><input id="l${i}" maxlength="14" value="${esc(x.nom)}" aria-label="Nombre del jugador ${i+1}"><button class="bt ch" data-cpu="${i}" aria-pressed="${!!x.cpu}">${x.cpu?'CPU':'Persona'}</button>${c.loc.length>g.min?`<button class="bt ch" data-quita="${i}" aria-label="Quitar a ${esc(x.nom)}">Quitar</button>`:''}</div>`).join('')}${c.loc.length<g.max?'<button class="bt ch" id="mas">Añadir jugador</button>':''}</div></div>`:''}
     ${htmlOps(id,c.ops)}
-    ${hayCpu?`<div class="op"><span>Nivel de la CPU</span>${sel('niv',NIV.map((t,i)=>[i,t]),c.nivel)}</div>`:''}
+    ${hayCpu&&(!g.conNivel||g.conNivel(c.ops))?`<div class="op"><span>Nivel de la CPU</span>${sel('niv',NIV.map((t,i)=>[i,t]),c.nivel)}</div>`:''}
     <button class="bt pri gr" id="ya">${c.modo==='online'?'Crear sala':'Jugar'}</button></div></main>`,'prep');
   const re=()=>prepara(id),lista=(a,f)=>app.querySelectorAll(`[data-${a}]`).forEach(b=>b.onclick=()=>{f(JSON.parse(b.getAttribute('data-'+a)));re()});
   $('#atras').onclick=inicio;$('#ayuda').onclick=()=>reglas(id);
@@ -89,7 +89,7 @@ function verSala(){
   <div class="op"><span>En la sala</span><ul class="gente">${x.gente.map((p,i)=>`<li><i style="background:${COLORES[i%6]}"></i>${esc(p.nom)}${i===x.yo?' (tú)':''}${i===0?' <small>anfitrión</small>':''}${i>=g.max?' <small>espectador</small>':''}</li>`).join('')}${rango(x.cpus).map(i=>`<li><i style="background:#6f7499"></i>${NCPU[i]} <small>CPU ${NIV[x.nivel].toLowerCase()}</small></li>`).join('')}</ul></div>
   ${h?`<div class="op"><span>Juego</span><select id="cj" aria-label="Juego">${Object.entries(JUEGOS).filter(([,v])=>!v.solitario).map(([k,v])=>`<option value="${k}" ${k===x.id?'selected':''}>${v.nombre}</option>`).join('')}</select></div>
   <div class="op"><span>Jugadores de la CPU</span>${sel('cp',rango(g.max-Math.min(x.gente.length,g.max)+1).map(i=>[i,i]),x.cpus)}</div>
-  ${htmlOps(x.id,M.ops)}${x.cpus?`<div class="op"><span>Nivel de la CPU</span>${sel('niv',NIV.map((t,i)=>[i,t]),M.nivel)}</div>`:''}
+  ${htmlOps(x.id,M.ops)}${x.cpus&&(!g.conNivel||g.conNivel(M.ops))?`<div class="op"><span>Nivel de la CPU</span>${sel('niv',NIV.map((t,i)=>[i,t]),M.nivel)}</div>`:''}
   <button class="bt pri gr" id="ya" ${falta>0?'disabled':''}>${falta>0?'Esperando a otro jugador…':'Empezar'}</button><p class="nota">La partida corre en tu navegador: no cierres esta pestaña.</p>`
   :`${op.length?`<p class="nota">${op.join('. ')}.</p>`:''}<p class="nota"><b>El anfitrión elige el juego y empieza la partida.</b></p>`}</div></main>`,'sala');
   $('#atras').onclick=()=>salir();$('#ayuda').onclick=()=>reglas(x.id);
@@ -135,7 +135,7 @@ function quienSoy(){ // asiento que mira esta pantalla; -1 = nadie en concreto
 const compartido=()=>M.modo==='local'&&personas()>1;
 const tapado=v=>compartido()&&v>=0&&v!==M.visto&&J().oculto&&J().oculto(M.s);
 function juega(p,m){ // única entrada para aplicar jugadas: comprueba turno y legalidad
-  const g=J(),s=M.s;if(!s||s.over||s.auto||!g.turnos(s).includes(p))return false;
+  const g=J(),s=M.s;if(!s||s.over||s.auto&&!g.siempre||!g.turnos(s).includes(p))return false;
   try{const ok=g.vale?g.vale(s,p,m):g.jugadas(s,p).some(x=>JSON.stringify(x)===JSON.stringify(m));if(!ok)return false}catch(e){return false}
   g.aplica(s,p,m);cambio(true);return true;
 }
@@ -153,7 +153,9 @@ const PRISA=5000;
 function plazo(s,d){const k=(s.nt||0)+'|'+s.t;if(M.prK!==k){M.prK=k;M.prT=Date.now()+d+PRISA}return Math.max(0,M.prT-Date.now())}
 function programa(d=0){
   clearTimeout(cron);const g=J(),s=M.s;if(!s||s.over||M.modo==='cliente'||g.directo)return;
-  if(s.auto){cron=setTimeout(()=>{g.tic(s);cambio(true)},s.auto+d);return}
+  if(s.auto){let ms=s.auto+d;
+    if(g.siempre){const k=M.num+'|'+s.k;if(M.auK!==k){M.auK=k;M.auT=Date.now()+ms}ms=Math.max(0,M.auT-Date.now())} // el reloj no vuelve a empezar al redibujar
+    const va=()=>{if(g.siempre&&M.modo!=='host'&&($('#dlg').open||document.hidden)){cron=setTimeout(va,500);return}g.tic(s,p=>M.jug[p].cpu?M.nivel:fuera(M.jug[p])?1:-1);cambio(true)};cron=setTimeout(va,ms);return}
   const t=g.turnos(s),auto=p=>M.jug[p].cpu||fuera(M.jug[p]),p=t.find(auto);
   if(p!==undefined){cron=setTimeout(()=>{const v=copia(s);const m=g.ia(g.vista?g.vista(v,p,true):v,p,M.jug[p].cpu?M.nivel:1);
     if(!juega(p,m)){console.error('La CPU ha propuesto una jugada no válida',M.id,m);const l=g.jugadas(s,p);if(l.length)juega(p,l[0])}},d+(M.id==='oca'||M.id==='parchis'?650:850));return}
@@ -163,7 +165,7 @@ function programa(d=0){
 }
 function mia(m){ // jugada hecha desde esta pantalla
   if(M.modo==='cliente'){if(Date.now()-M.espera<2500)return;M.espera=Date.now();manda(RED.host,{t:'act',m});return}
-  juega(quienSoy(),m);
+  juega(J().siempre?m.p:quienSoy(),m);
 }
 /* ---------- Mesa ---------- */
 function partida(){
@@ -185,7 +187,7 @@ function pinta(fresco){
     if(M.anim>Date.now())return;
     if(tiroNuevo()){M.tn=s.tiro.n;M.anim=Date.now()+s.tiro.ms;$('#msg').innerHTML=`<p class="tu">Tira <b>${esc(M.jug[s.tiro.p].nom)}</b></p>`;g.vivo(mesa,s,yo,{puede:false,col:colores(),giro:yo===1&&!compartido()},true);clearTimeout(tAnim);tAnim=setTimeout(()=>{M.anim=0;pinta(true)},s.tiro.ms);return}
   }
-  const t=s.over||s.auto?[]:g.turnos(s),puede=yo>=0&&t.includes(yo)&&!tapa,col=colores();
+  const t=s.over||s.auto||g.siempre?[]:g.turnos(s),puede=yo>=0&&t.includes(yo)&&!tapa,col=colores();
   if(!tapa&&yo>=0&&compartido())M.visto=yo;
   $('#jugs').classList.toggle('giro',yo===1&&!compartido());
   $('#jugs').innerHTML=M.jug.map((j,i)=>`<div class="jr ${t.includes(i)&&!g.directo?'act':''} ${s.over&&s.over.g.includes(i)?'gana':''}" style="--c:${col[i]}"><i></i><div><b>${esc(j.nom)}${i===yo&&!compartido()?' (tú)':''}</b><span>${[j.cpu?'CPU':j.fuera||(M.modo==='host'&&fuera(j))?'Desconectado':'',g.info?g.info(s,i):'',M.marc[i]?`${M.marc[i]} ${M.marc[i]===1?'victoria':'victorias'}`:''].filter(Boolean).join(' · ')}</span>${g.bajo?g.bajo(s,i):''}</div></div>`).join('');
@@ -202,7 +204,7 @@ function pinta(fresco){
   const viejo={},vf={};mesa.querySelectorAll('.tk').forEach(e=>viejo[e.dataset.k]=[+e.dataset.x,+e.dataset.y]);mesa.querySelectorAll('[data-f]').forEach(e=>vf[e.dataset.f]=e.getBoundingClientRect());
   const foco=document.activeElement&&mesa.contains(document.activeElement)?[document.activeElement.id,document.activeElement.dataset.m,document.activeElement.dataset.u,document.activeElement.value]:null;
   const nuevoDado=(s.nt||0)!==M.nt;
-  Object.assign(M.u,{nom:M.jug.map(j=>esc(j.nom)),col,puede,giro:yo===1&&!compartido(),ancho:innerWidth,nuevoDado,queda:g.prisa&&g.prisa(s)!=null?plazo(s,durFx())-PRISA:0});
+  Object.assign(M.u,{gente:compartido()?rango(M.jug.length).filter(i=>!M.jug[i].cpu):null,nom:M.jug.map(j=>esc(j.nom)),col,puede,giro:yo===1&&!compartido(),ancho:innerWidth,nuevoDado,queda:g.prisa&&g.prisa(s)!=null?plazo(s,durFx())-PRISA:0});
   if(g.vivo)g.vivo(mesa,s,yo,M.u,false);else{mesa.className=fresco?'fresco':'';mesa.innerHTML=g.pinta(s,yo,M.u)}
   if(foco){const e=foco[0]?document.getElementById(foco[0]):[...mesa.querySelectorAll('[data-m],[data-u]')].find(x=>x.dataset.m===foco[1]&&x.dataset.u===foco[2]);if(e){if(foco[0]&&e.value!==undefined&&!fresco)e.value=foco[3];e.focus({preventScroll:true})}}
   if(fresco&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
@@ -217,7 +219,7 @@ function pinta(fresco){
       if(M.modo!=='cliente'){w.forEach(p=>M.marc[p]++)}
       if(yo>=0&&!compartido()){const e=lee('est',{});e[M.id]=e[M.id]||{j:0,g:0};e[M.id].j++;if(yoG)e[M.id].g++;guarda('est',e)}
       suena(!w.length||yoG||compartido()?'gana':'pierde')}}
-    else{const tp=puede+'|'+yo;suena(nuevoDado?'dado':puede&&tp!==turnoPrevio?'turno':'pon');turnoPrevio=tp}
+    else{const tp=puede+'|'+yo;suena(g.son?g.son(s):nuevoDado?'dado':puede&&tp!==turnoPrevio?'turno':'pon');turnoPrevio=tp}
   }
   M.fxn=s.fx?s.fx.n:0;M.nt=s.nt||0;
 }
@@ -243,7 +245,7 @@ const deja=e=>{const l=lleva;if(!l||e.pointerId!==l.id)return;lleva=null;if(!l.n
   else vuelve();
   setTimeout(vuelve,900)};
 addEventListener('pointerup',deja);addEventListener('pointercancel',deja);
-app.addEventListener('click',e=>{if(!saltaClic)pulsa(e)});
+app.addEventListener('click',e=>{if(!saltaClic)pulsa(e.detail&&!e.target.closest('[data-m],[data-u]')?{target:document.elementFromPoint(e.clientX,e.clientY)||e.target}:e)}); // si la mesa se redibuja justo al pulsar, cuenta lo que hay debajo
 addEventListener('keydown',e=>{
   if(M.pant!=='mesa'||dlg.open||e.ctrlKey||e.metaKey||e.altKey)return;
   if(J().teclaVivo&&!(e.target.closest('button')&&!e.target.closest('.gr')&&e.key===' '))J().teclaVivo(e);

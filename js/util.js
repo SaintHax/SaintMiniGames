@@ -9,6 +9,7 @@
      vista(s, p, ia)    (opcional) quita lo que p no debe ver
      ia(s, p, nivel)    jugada de la CPU; recibe SU vista, así que no hace trampas
      pinta(s, yo, u)    devuelve el HTML del tablero
+     siempre            (opcional) el tiempo corre con s.auto y aun así se puede jugar; las jugadas llevan p y s.k cambia en cada paso
      directo, rt(p, d)  (opcional) juego en tiempo real y mensajes que se mandan en directo
      ui(u, v, s, yo)    (opcional) clic de interfaz; devuelve una jugada o nada
    El final se marca con s.over = {g:[ganadores]} (vacío = empate).
