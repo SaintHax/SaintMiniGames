@@ -4,7 +4,7 @@
    golpea sin retraso; al cruzar el centro, el otro toma el relevo. */
 const W=200,H=108,CY=H/2,RD=5.2,RM=8.6,GOL=20,ES=20,DT=1/240,VD=380,VM=620,TOPE=7,RITMO=[[100,26,.42],[165,19,.27],[250,13,.17]];
 const lim=(v,a,b)=>v<a?a:v>b?b:v,lado=x=>x<W/2?0:1;
-function nuevo(s){const p=s.saca;return {x:p?W*.76:W*.24,y:CY,vx:0,vy:0,on:true,gol:-1,golpe:0,pared:0,seg:0,due:p,k:0,t:0,ia:[{},{}],m:[0,1].map(i=>({x:i?W-22:22,y:CY,tx:i?W-22:22,ty:CY,vx:0,vy:0,v:VM}))}}
+function nuevo(s){const p=s.saca;return {x:p?W*.8:W*.2,y:CY,vx:0,vy:0,on:true,gol:-1,golpe:0,pared:0,seg:0,due:p,k:0,t:0,ia:[{},{}],m:[0,1].map(i=>({x:i?W-22:22,y:CY,tx:i?W-22:22,ty:CY,vx:0,vy:0,v:VM}))}}
 /* mios: mazos que se controlan aquí; solo ellos golpean el disco */
 function paso(o,mios){
   o.golpe=o.pared=0;o.t+=DT;
@@ -98,8 +98,8 @@ function monta(mesa){
   /* ---------- Dibujo ---------- */
   const COR=new Path2D('M-17-7l8 6L0-15 9-1l8-6-4 19h-26z');for(const [x,y,r] of [[-17,-9,2.6],[17,-9,2.6],[0,-17,2.8]]){COR.moveTo(x+r,y);COR.arc(x,y,r,0,7)}
   let fondo=null,clave='';
-  /* marcador: a la derecha de la pantalla, a cada lado de la línea central, sin tocar línea, círculo ni área */
-  const marca=i=>{const a=c.ang();return [W/2+(i?16:-16),CY+Math.sin(a)*38]};
+  /* marcador: centrado en cada campo, a medio camino entre el círculo y el área */
+  const marca=i=>[W/2+(i?44.5:-44.5),CY];
   function base(q){const [A,B]=v.col,rr=(x,y,w,h,r)=>{q.beginPath();q.roundRect(x,y,w,h,r)};let m=q.createLinearGradient(0,0,W,0);m.addColorStop(0,A);m.addColorStop(1,B);
     rr(-12,-12,W+24,H+24,28);{const k=q.createLinearGradient(0,-12,0,H+12);k.addColorStop(0,'#443aa6');k.addColorStop(.5,'#1d1650');k.addColorStop(1,'#3a1673');q.fillStyle=k}q.fill();q.lineWidth=1;q.strokeStyle=m;q.stroke();
     rr(-1.5,-1.5,W+3,H+3,ES+1);q.fillStyle='#05050c';q.fill();rr(0,0,W,H,ES);{const k=q.createLinearGradient(0,0,W,H);k.addColorStop(0,'#10245e');k.addColorStop(.5,'#190f45');k.addColorStop(1,'#47104f');q.fillStyle=k}q.fill();
