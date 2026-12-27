@@ -142,7 +142,7 @@ function juega(p,m){ // única entrada para aplicar jugadas: comprueba turno y l
 const tiroNuevo=()=>M.s.tiro&&M.s.tiro.n!==M.tn;
 const durFx=()=>tiroNuevo()?M.s.tiro.ms:M.anim>Date.now()?M.anim-Date.now():M.s.fx&&M.s.fx.n!==M.fxn?Math.min(M.s.fx.p.length*130,2600):0;
 function cambio(fresco){
-  const d=durFx();pinta(fresco);if(M.modo==='cliente')return;
+  const d=durFx();if(fresco)M.u.sel=null;pinta(fresco);if(M.modo==='cliente')return;
   if(M.modo==='host')enviaEstado();
   else if(M.s.over)guarda('partida2',null);else guarda('partida2',{modo:M.modo,id:M.id,ops:M.ops,nivel:M.nivel,jug:M.jug,s:M.s,ini:M.ini,marc:M.marc,num:M.num});
   programa(d);
@@ -152,7 +152,7 @@ function cambio(fresco){
 const PRISA=5000;
 function plazo(s,d){const k=(s.nt||0)+'|'+s.t;if(M.prK!==k){M.prK=k;M.prT=Date.now()+d+PRISA}return Math.max(0,M.prT-Date.now())}
 function programa(d=0){
-  clearTimeout(cron);const g=J(),s=M.s;if(!s||s.over||M.modo==='cliente')return;
+  clearTimeout(cron);const g=J(),s=M.s;if(!s||s.over||M.modo==='cliente'||g.directo)return;
   if(s.auto){cron=setTimeout(()=>{g.tic(s);cambio(true)},s.auto+d);return}
   const t=g.turnos(s),auto=p=>M.jug[p].cpu||fuera(M.jug[p]),p=t.find(auto);
   if(p!==undefined){cron=setTimeout(()=>{const v=copia(s);const m=g.ia(g.vista?g.vista(v,p,true):v,p,M.jug[p].cpu?M.nivel:1);
@@ -187,14 +187,14 @@ function pinta(fresco){
   }
   const t=s.over||s.auto?[]:g.turnos(s),puede=yo>=0&&t.includes(yo)&&!tapa,col=colores();
   if(!tapa&&yo>=0&&compartido())M.visto=yo;
-  $('#jugs').innerHTML=M.jug.map((j,i)=>`<div class="jr ${t.includes(i)?'act':''} ${s.over&&s.over.g.includes(i)?'gana':''}" style="--c:${col[i]}"><i></i><div><b>${esc(j.nom)}${i===yo&&!compartido()?' (tú)':''}</b><span>${[j.cpu?'CPU':j.fuera||(M.modo==='host'&&fuera(j))?'Desconectado':'',g.info?g.info(s,i):'',M.marc[i]?`${M.marc[i]} ${M.marc[i]===1?'victoria':'victorias'}`:''].filter(Boolean).join(' · ')}</span>${g.bajo?g.bajo(s,i):''}</div></div>`).join('');
+  $('#jugs').innerHTML=M.jug.map((j,i)=>`<div class="jr ${t.includes(i)&&!g.directo?'act':''} ${s.over&&s.over.g.includes(i)?'gana':''}" style="--c:${col[i]}"><i></i><div><b>${esc(j.nom)}${i===yo&&!compartido()?' (tú)':''}</b><span>${[j.cpu?'CPU':j.fuera||(M.modo==='host'&&fuera(j))?'Desconectado':'',g.info?g.info(s,i):'',M.marc[i]?`${M.marc[i]} ${M.marc[i]===1?'victoria':'victorias'}`:''].filter(Boolean).join(' · ')}</span>${g.bajo?g.bajo(s,i):''}</div></div>`).join('');
   /* mensaje: resultado, turno y última jugada */
   if(s.over){
     const w=s.over.g,yoG=w.includes(yo)&&!compartido(),tit=!w.length?'Empate':yoG?'¡Has ganado!':w.map(p=>esc(M.jug[p].nom)).join(' y ')+(w.length>1?' ganan':' gana');
     $('#msg').innerHTML=`<div class="fin"><h2>${tit}</h2>${s.msg?`<p>${texto(s.msg)}</p>`:''}<div class="fila">${M.modo==='cliente'?'<p>Esperando a que el anfitrión empiece otra…</p>':`<button class="bt pri" id="rev">Jugar otra vez</button><button class="bt" id="otro">${M.modo==='host'?'Volver a la sala':'Cambiar de juego'}</button>`}</div></div>`;
     if($('#rev'))$('#rev').onclick=()=>{if(M.modo==='host'){sientaSala();if(M.jug.length<g.min){M.s=null;salaCambia();verSala();return avisa('Falta gente para otra partida.')}}empieza()};
     if($('#otro'))$('#otro').onclick=()=>{M.s=null;if(M.modo==='host'){RED.gente=RED.gente.filter(x=>!x.fuera);salaCambia();verSala()}else inicio()};
-  }else $('#msg').innerHTML=`<p class="tu">${puede?(compartido()?`Turno de <b>${esc(M.jug[yo].nom)}</b>`:'<b>Tu turno</b>'):t.length?`Turno de <b>${t.map(p=>esc(M.jug[p].nom)).join(' y ')}</b>`:''}</p><p>${texto(s.msg)||(yo<0&&M.modo==='cliente'?'Estás viendo la partida':'')}</p>`;
+  }else $('#msg').innerHTML=`<p class="tu">${g.lema?g.lema(s):puede?(compartido()?`Turno de <b>${esc(M.jug[yo].nom)}</b>`:'<b>Tu turno</b>'):t.length?`Turno de <b>${t.map(p=>esc(M.jug[p].nom)).join(' y ')}</b>`:''}</p><p>${texto(s.msg)||(yo<0&&M.modo==='cliente'?'Estás viendo la partida':'')}</p>`;
   if(tapa){mesa.innerHTML=`<div class="tapa"><h2>Pásale el dispositivo a ${esc(M.jug[yo].nom)}</h2><p>Que no mire nadie más.</p><button class="bt pri gr" id="listo">Soy ${esc(M.jug[yo].nom)}, ver mi juego</button></div>`;
     $('#listo').onclick=()=>{M.visto=yo;pinta(false);programa()};return}
   /* tablero con animación: se recuerda dónde estaba cada pieza y se mueve hasta su nuevo sitio */

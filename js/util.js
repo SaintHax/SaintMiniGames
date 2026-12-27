@@ -9,6 +9,7 @@
      vista(s, p, ia)    (opcional) quita lo que p no debe ver
      ia(s, p, nivel)    jugada de la CPU; recibe SU vista, así que no hace trampas
      pinta(s, yo, u)    devuelve el HTML del tablero
+     directo, rt(p, d)  (opcional) juego en tiempo real y mensajes que se mandan en directo
      ui(u, v, s, yo)    (opcional) clic de interfaz; devuelve una jugada o nada
    El final se marca con s.over = {g:[ganadores]} (vacío = empate).
    En s.msg, {0} es el nombre del jugador 0. */
@@ -51,3 +52,13 @@ const ficha=(k,x,y,color,r,cls='',attr='')=>`<g class="tk ${cls}" data-k="${k}" 
 /* Lienzos que ocupan justo el alto disponible */
 const altoLibre=(cv,abajo)=>innerHeight-(cv.closest('#mesa').getBoundingClientRect().top+scrollY)-(abajo?abajo.offsetHeight+14:0)-24;
 const alMedir=(cv,f)=>{const ro=new ResizeObserver(()=>{if(!cv.isConnected){ro.disconnect();removeEventListener("resize",f);return}requestAnimationFrame(f)});ro.observe(cv.parentNode.parentNode);addEventListener('resize',f);f()};
+/* Campo en lienzo que elige tumbado o de pie según lo que más llene. De pie, x=0 queda abajo; con giro() se ve desde el otro lado.
+   Devuelve aMesa (pantalla a campo), prepara (contexto en unidades del campo), k (píxeles por unidad) y ang (para textos derechos). */
+function campo(cv,W,H,M,giro,dib,siempreVert){
+  const c={k:1,vert:false,dpr:1};
+  c.mide=()=>{if(!cv.parentNode||!cv.parentNode.clientWidth)return;const w=cv.parentNode.clientWidth,h=Math.max(200,altoLibre(cv)),a=Math.min(w/(W+2*M),h/(H+2*M)),b=Math.min(w/(H+2*M),h/(W+2*M));c.dpr=Math.min(2,devicePixelRatio||1);c.vert=siempreVert||b>a*1.05;c.k=c.vert?b:a;
+    const cw=Math.floor((c.vert?H+2*M:W+2*M)*c.k),ch=Math.floor((c.vert?W+2*M:H+2*M)*c.k);cv.style.width=cw+'px';cv.style.height=ch+'px';cv.width=cw*c.dpr;cv.height=ch*c.dpr;dib(performance.now())};
+  c.prepara=g=>{const s=c.k*c.dpr;g.setTransform(s,0,0,s,0,0);g.clearRect(0,0,W+H+4*M,W+H+4*M);if(c.vert){g.translate(0,W+2*M);g.rotate(-Math.PI/2)}if(giro()){g.translate(W+2*M,H+2*M);g.rotate(Math.PI)}g.translate(M,M)};
+  c.ang=()=>(c.vert?Math.PI/2:0)+(giro()?Math.PI:0);
+  c.aMesa=e=>{const r=cv.getBoundingClientRect(),a=(e.clientX-r.left)/c.k,b=(e.clientY-r.top)/c.k;let x=c.vert?W+2*M-b:a,y=c.vert?a:b;if(giro()){x=W+2*M-x;y=H+2*M-y}return [x-M,y-M]};
+  alMedir(cv,c.mide);return c}

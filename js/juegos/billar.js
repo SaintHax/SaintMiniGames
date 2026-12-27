@@ -134,7 +134,7 @@ function esfera(B,i,d){
 }
 function monta(mesa){
   const cv=mesa.querySelector('canvas'),g=cv.getContext('2d'),q=x=>mesa.querySelector(x),v={cv,dir:[1,0],f:0,e:0,l:0,B:rango(16).map(()=>({P:[0,0,1],U:[0,1,0],x:null})),raf:0};let vert=false,k=1,dpr=1;const M=9;
-  const mide=()=>{const w=q('.bi').clientWidth-q('#bi-fz').offsetWidth-q('.bi-d').offsetWidth-2*parseFloat(getComputedStyle(q('.bi')).columnGap)-1,h=Math.max(200,altoLibre(cv));dpr=Math.min(2,devicePixelRatio||1);const a=Math.min(w/(W+2*M),h/(H+2*M)),b=Math.min(w/(H+2*M),h/(W+2*M));vert=b>a*1.05;k=Math.max(a,vert?b:a);
+  const mide=()=>{const w=q('.bi').clientWidth-q('#bi-fz').offsetWidth-q('.bi-d').offsetWidth-2*parseFloat(getComputedStyle(q('.bi')).columnGap)-1,h=Math.max(200,altoLibre(cv));if(!(w>0))return;dpr=Math.min(2,devicePixelRatio||1);const a=Math.min(w/(W+2*M),h/(H+2*M)),b=Math.min(w/(H+2*M),h/(W+2*M));vert=b>a*1.05;k=Math.max(a,vert?b:a);
     const cw=Math.floor((vert?H:W)*k+2*M*k),ch=Math.floor((vert?W:H)*k+2*M*k);cv.style.width=cw+'px';cv.style.height=ch+'px';cv.width=cw*dpr;cv.height=ch*dpr;v.B.forEach(b=>b.x=null);dibuja(performance.now())};
   const pide=v.pide=()=>{if(!v.raf)v.raf=requestAnimationFrame(cuadro)};
   const aMesa=e=>{const r=cv.getBoundingClientRect(),a=(e.clientX-r.left)/k-M,b=(e.clientY-r.top)/k-M;return vert?[b,H-a]:[a,b]};

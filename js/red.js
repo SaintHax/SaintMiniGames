@@ -15,6 +15,8 @@ async function cargaPeer(){
   throw new Error('No se ha podido cargar la parte online. Comprueba tu conexión a internet.');
 }
 const manda=(c,m)=>{if(c&&c.open)try{c.send(m)}catch(e){}};
+/* Juegos en tiempo real: el anfitrión se lo manda a todos y el invitado, al anfitrión */
+const mandaRt=d=>{if(RED.rol==='host')for(const c of Object.values(RED.con))manda(c,{t:'rt',d});else manda(RED.host,{t:'rt',d})};
 const codigo=()=>rango(5).map(()=>elige([...'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'])).join('');
 const limpiaNom=t=>String(t||'').replace(/\s+/g,' ').trim().slice(0,14)||'Invitado';
 function redFuera(){
@@ -70,6 +72,7 @@ function hostRecibe(c,m){
       RED.gente.push({id:c.peer,tok,nom});avisa(nom+' ha entrado en la sala')}
     salaCambia();if(M.s)cambio(true);return}
   if(m.t==='act'){const p=M.jug.findIndex(j=>j.red===c.peer);if(p<0||!M.s||!juega(p,m.m))enviaEstado(c.peer);return}
+  if(m.t==='rt'){const p=M.jug.findIndex(j=>j.red===c.peer);if(p>=0&&M.s&&J().rt)J().rt(p,m.d);return}
   if(m.t==='adios')hostPierde(c,true);
 }
 function hostPierde(c,adrede){
@@ -112,6 +115,7 @@ async function entraSala(cod,nom,alFallar){
   const recibe=m=>{if(!mia()||!m)return;RED.ultimo=Date.now();
     if(m.t==='error'||m.t==='cerrada'){suelta();redFuera();return alFallar(m.t==='error'?String(m.x):'El anfitrión ha cerrado la sala.')}
     if(m.t==='quien')return manda(RED.host,{t:'hola',nom,tok:RED.tok});
+    if(m.t==='rt'){if(M.s&&M.pant==='mesa'&&J().rt)J().rt(-1,m.d);return}
     if(m.t==='sala'||m.t==='estado'){dentro=true;RED.intento=0;clienteRecibe(m)}};
   /* gana la primera vía que responde */
   const elegida=c=>{if(!mia()||RED.host)return false;RED.host=c;RED.ultimo=Date.now();manda(c,{t:'hola',nom,tok:RED.tok});let tic=Date.now();
