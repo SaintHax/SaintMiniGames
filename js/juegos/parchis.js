@@ -23,7 +23,7 @@ function destino(s,p,i,n){ // -2 si no puede
   const x=s.f[p][i],c=s.col[p];if(x<0)return -2;const d=x+n;if(d>META)return -2;
   for(let k=x+1;k<=d&&k<META;k++){
     if(k>63){if(mismo(s,p,k)>1)return -2;continue}
-    const o=enCas(s,cas(c,k));if(o.length>1&&(o[0][0]===o[1][0]||k===d))return -2;
+    const o=enCas(s,cas(c,k));if(o.length>1&&(!s.mixta||o[0][0]===o[1][0]||k===d))return -2; // dos fichas cierran el paso
   }
   return d;
 }
@@ -63,10 +63,10 @@ function zona(s,u,l,ks,act){
   const txt=!l.length?'':s.bono?`Mueve ${s.n}`:s.f[s.t][l[0]%10]<0?'Saca ficha':`Mueve ${s.q[act]}`;
   return `<div class="zdado"><div class="tirar ${u.nuevoDado?'gira':''}"><div class="dados par">${uno(0,s.d)}${uno(1,s.d2)}</div><span>${txt}${elige?'<small>Toca un dado para elegirlo</small>':''}</span></div></div>`}
 JUEGOS.parchis={nombre:'Parchís',min:2,max:4,
-  ops:[{k:'dados',t:'Dados',v:[[2,'Dos dados'],[1,'Un dado']],d:2},{k:'dos',t:'Primera salida',v:[[0,'Saca una ficha'],[1,'Saca dos fichas']],d:0}],
+  ops:[{k:'dados',t:'Dados',v:[[2,'Dos dados'],[1,'Un dado']],d:2},{k:'barr',t:'Bloquean el paso',v:[[0,'Dos fichas cualesquiera'],[1,'Solo del mismo color']],d:0},{k:'dos',t:'Primera salida',v:[[0,'Saca una ficha'],[1,'Saca dos fichas']],d:0}],
   colores:n=>(n===2?[0,2]:rango(n)).map(c=>COL[c]),
-  reglas:['<b>Dos dados:</b> cada dado mueve una ficha. Puedes mover dos fichas distintas, o la misma con los dos. Toca un dado para elegir con cuál mueves.','<b>Salir de casa:</b> con un <b>5</b> en un dado o si los dos <b>suman 5</b>. Con doble 5 salen dos fichas. Es obligatorio si puedes.','<b>Dobles:</b> repites tirada. Al tercer doble seguido, la última ficha que moviste vuelve a casa, salvo que ya esté en el pasillo.','<b>Barrera:</b> dos fichas del mismo color en una casilla, y nadie pasa. Si sacas un doble, debes abrir la tuya, y sus dos fichas no pueden avanzar juntas.','<b>Comer:</b> caer sobre un rival en una casilla normal lo manda a casa y te da <b>20</b> casillas extra. En las casillas con estrella no se puede comer.','<b>Meta:</b> hace falta el número exacto. Cada ficha que llega te da <b>10</b> casillas extra. Gana quien meta antes sus cuatro fichas.','<b>Con un dado:</b> sales con un 5 y repites con un 6. El 6 también obliga a abrir tu barrera, vale 7 si no te quedan fichas en casa y, al tercero seguido, tu última ficha vuelve a casa.','<b>Primera salida:</b> podéis elegir que saque dos fichas a la vez.'],
-  crea:(n,o,ini)=>({f:rango(n).map(()=>[-1,-1,-1,-1]),col:n===2?[0,2]:rango(n),t:ini%n,fase:'tira',d:0,d2:0,dos2:o.dados===2,q:null,dob:false,rota:-1,n:0,seis:0,bono:false,um:rango(n).map(()=>-1),dos:o.dos?rango(n).map(()=>1):null}),
+  reglas:['<b>Dos dados:</b> cada dado mueve una ficha. Puedes mover dos fichas distintas, o la misma con los dos. Toca un dado para elegir con cuál mueves.','<b>Salir de casa:</b> con un <b>5</b> en un dado o si los dos <b>suman 5</b>. Con doble 5 salen dos fichas. Es obligatorio si puedes.','<b>Dobles:</b> repites tirada. Al tercer doble seguido, la última ficha que moviste vuelve a casa, salvo que ya esté en el pasillo.','<b>Barrera:</b> dos fichas en una casilla cierran el paso a todos, aunque sean de distinto color. Podéis elegir que solo bloqueen las del mismo color.','<b>Abrir barrera:</b> si sacas un doble y tienes dos fichas tuyas juntas, debes mover una. Las dos no pueden avanzar juntas.','<b>Comer:</b> caer sobre un rival en una casilla normal lo manda a casa y te da <b>20</b> casillas extra. En las casillas con estrella no se puede comer.','<b>Meta:</b> hace falta el número exacto. Cada ficha que llega te da <b>10</b> casillas extra. Gana quien meta antes sus cuatro fichas.','<b>Con un dado:</b> sales con un 5 y repites con un 6. El 6 también obliga a abrir tu barrera, vale 7 si no te quedan fichas en casa y, al tercero seguido, tu última ficha vuelve a casa.','<b>Primera salida:</b> podéis elegir que saque dos fichas a la vez.'],
+  crea:(n,o,ini)=>({f:rango(n).map(()=>[-1,-1,-1,-1]),col:n===2?[0,2]:rango(n),t:ini%n,fase:'tira',d:0,d2:0,dos2:o.dados===2,mixta:!!o.barr,q:null,dob:false,rota:-1,n:0,seis:0,bono:false,um:rango(n).map(()=>-1),dos:o.dos?rango(n).map(()=>1):null}),
   turnos:s=>[s.t],
   jugadas:(s,p)=>s.fase==='tira'?['tira']:legales(s,p),
   aplica(s,p,m){
