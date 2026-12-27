@@ -149,7 +149,7 @@ function monta(mesa){
     let f=g.createRadialGradient(100,50,10,100,50,120);f.addColorStop(0,'#1477a0');f.addColorStop(1,'#0b3a6a');g.fillStyle=f;g.fillRect(-4,-4,W+8,H+8);
     g.fillStyle='#07080d';for(const [x,y,r] of TRON){g.beginPath();g.arc(x,y,r+.6,0,7);g.fill()}
     /* bandas */
-    {g.save();g.translate(100,52);g.scale(1.05,1.05);g.globalAlpha=.07;g.fillStyle='#fff';g.fill(new Path2D('M-17-7l8 6L0-15 9-1l8-6-4 19h-26z'));for(const [x,y,r] of [[-17,-9,2.6],[17,-9,2.6],[0,-17,2.8]]){g.beginPath();g.arc(x,y,r,0,7);g.fill()}g.restore()}
+    {g.save();g.translate(W/2,H/2);g.scale(1.05,1.05);g.translate(0,3.9);g.globalAlpha=.07;g.fillStyle='#fff';g.fill(new Path2D('M-17-7l8 6L0-15 9-1l8-6-4 19h-26z'));for(const [x,y,r] of [[-17,-9,2.6],[17,-9,2.6],[0,-17,2.8]]){g.beginPath();g.arc(x,y,r,0,7);g.fill()}g.restore()}
     g.fillStyle='#2596bd';for(const [a,b,c,d] of [[1,1],[-1,1],[1,-1],[-1,-1]].map(([p,q])=>[p,q,0,0])){const X=x=>a>0?x:W-x,Y=y=>b>0?y:H-y;
       g.beginPath();g.moveTo(X(7),Y(0));g.lineTo(X(94.5),Y(0));g.lineTo(X(96),Y(-4));g.lineTo(X(3.5),Y(-4));g.fill();g.beginPath();g.moveTo(X(0),Y(7));g.lineTo(X(0),Y(50.2));g.lineTo(X(-4),Y(50.2));g.lineTo(X(-4),Y(3.5));g.fill()}
     g.fillStyle='#ffffff90';for(const x of [25,50,75,125,150,175])for(const y of [-6.4,H+6.4]){g.beginPath();g.arc(x,y,.55,0,7);g.fill()}for(const y of [25,50,75])for(const x of [-6.4,W+6.4]){g.beginPath();g.arc(x,y,.55,0,7);g.fill()}

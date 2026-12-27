@@ -183,10 +183,11 @@ function pinta(fresco){
   if(g.vivo){
     if(!mesa.querySelector('.fisica'))mesa.innerHTML=g.pinta();
     if(M.anim>Date.now())return;
-    if(tiroNuevo()){M.tn=s.tiro.n;M.anim=Date.now()+s.tiro.ms;$('#msg').innerHTML=`<p class="tu">Tira <b>${esc(M.jug[s.tiro.p].nom)}</b></p>`;g.vivo(mesa,s,yo,{puede:false,col:colores()},true);clearTimeout(tAnim);tAnim=setTimeout(()=>{M.anim=0;pinta(true)},s.tiro.ms);return}
+    if(tiroNuevo()){M.tn=s.tiro.n;M.anim=Date.now()+s.tiro.ms;$('#msg').innerHTML=`<p class="tu">Tira <b>${esc(M.jug[s.tiro.p].nom)}</b></p>`;g.vivo(mesa,s,yo,{puede:false,col:colores(),giro:yo===1&&!compartido()},true);clearTimeout(tAnim);tAnim=setTimeout(()=>{M.anim=0;pinta(true)},s.tiro.ms);return}
   }
   const t=s.over||s.auto?[]:g.turnos(s),puede=yo>=0&&t.includes(yo)&&!tapa,col=colores();
   if(!tapa&&yo>=0&&compartido())M.visto=yo;
+  $('#jugs').classList.toggle('giro',yo===1&&!compartido());
   $('#jugs').innerHTML=M.jug.map((j,i)=>`<div class="jr ${t.includes(i)&&!g.directo?'act':''} ${s.over&&s.over.g.includes(i)?'gana':''}" style="--c:${col[i]}"><i></i><div><b>${esc(j.nom)}${i===yo&&!compartido()?' (tú)':''}</b><span>${[j.cpu?'CPU':j.fuera||(M.modo==='host'&&fuera(j))?'Desconectado':'',g.info?g.info(s,i):'',M.marc[i]?`${M.marc[i]} ${M.marc[i]===1?'victoria':'victorias'}`:''].filter(Boolean).join(' · ')}</span>${g.bajo?g.bajo(s,i):''}</div></div>`).join('');
   /* mensaje: resultado, turno y última jugada */
   if(s.over){
