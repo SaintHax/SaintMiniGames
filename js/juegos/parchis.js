@@ -27,40 +27,63 @@ function destino(s,p,i,n){ // -2 si no puede
   }
   return d;
 }
+/* Una jugada es un número: ficha + 10 × dado. Dado 0 o 1 es cada uno de los dos; 2 es la suma de ambos, solo para salir.
+   Con dos dados, s.q guarda lo que queda por usar de cada uno (0 = usado). Con uno solo, s.q es null y vale s.n. */
+const val=(s,m)=>s.bono||!s.q?s.n:m<20?s.q[m/10|0]:5;
 function legales(s,p){
-  const f=s.f[p],r=rango(4);
-  if(!s.bono&&s.d===5&&f.includes(-1)&&mismo(s,p,0)<2)return [f.indexOf(-1)];
-  let l=r.filter(i=>destino(s,p,i,s.n)>=0);
-  if(!s.bono&&s.d===6){const b=l.filter(i=>f[i]<=63&&mismo(s,p,f[i])>1);if(b.length)l=b}
+  const f=s.f[p],r=rango(4),casa=f.indexOf(-1),sal=casa>=0&&mismo(s,p,0)<2;
+  if(s.bono||!s.q){
+    if(!s.bono&&s.d===5&&sal)return [casa];
+    let l=r.filter(i=>destino(s,p,i,s.n)>=0);
+    if(!s.bono&&s.d===6){const b=l.filter(i=>f[i]<=63&&mismo(s,p,f[i])>1);if(b.length)l=b}
+    return l}
+  const [a,b]=s.q,ks=a&&a===b?[0]:[0,1].filter(k=>s.q[k]);
+  if(sal){const k=ks.find(k=>s.q[k]===5);if(k!==undefined)return [casa+10*k];if(a&&b&&a+b===5)return [casa+20]}
+  let l=ks.flatMap(k=>r.filter(i=>destino(s,p,i,s.q[k])>=0&&!(s.rota===f[i]&&f[i]>=0)).map(i=>i+10*k));
+  if(s.dob&&s.rota<0){const z=l.filter(m=>f[m%10]<=63&&mismo(s,p,f[m%10])>1);if(z.length)l=z}
   return l;
 }
 function dup(s,p,i){const x=s.f[p][i];if(x<0||x===META)return 0;
   const o=x>63?rango(4).filter(j=>s.f[p][j]===x).map(j=>[p,j]):enCas(s,cas(s.col[p],x));
   return o.length<2?0:o[0][0]===p&&o[0][1]===i?-1:1}
-function sigue(s){s.bono=false;s.fase='tira';if(s.d!==6||s.f[s.t].every(x=>x===META))pasa(s)}
+function sigue(s){s.bono=false;if(s.q&&legales(s,s.t).length){s.fase='mueve';return}
+  s.fase='tira';if(!(s.q?s.dob:s.d===6)||s.f[s.t].every(x=>x===META))pasa(s)}
 function pasa(s){s.t=(s.t+1)%s.f.length;s.seis=0;s.fase='tira'}
 function riesgo(s,p,x){ // rivales que podrían comer en x
   const k=cas(s.col[p],x);if(!k||SEG.has(k)||mismo(s,p,x)>1)return 0;let r=0;
   s.f.forEach((h,q)=>{if(q!==p)h.forEach(y=>{const c=s.col[q];for(let n=1;n<=7;n++)if(y>=0&&y+n<=63&&cas(c,y+n)===k){r+=n<7?1:.4;break}})});return r}
+/* Dados: botón para tirar, o los dos dados para elegir con cuál se mueve */
+function zona(s,u,l,ks,act){
+  const c=s.qd>=0?u.col[s.qd]:undefined,dos=s.dos2,D=`<div class="dados ${dos?'par':''}">${dado(s.d,c)}${dos?dado(s.d2,c):''}</div>`;
+  if(u.puede&&s.fase==='tira')return `<div class="zdado"><button class="tirar" ${dm('tira')}>${D}<span>Tirar ${dos?'los dados':'el dado'}</span></button></div>`;
+  if(!dos||!s.q||s.fase!=='mueve')return `<div class="zdado"><div class="tirar ${u.nuevoDado?'gira':''}">${D}<span>${l.length?`Mueve ${s.n}`:''}</span></div></div>`;
+  const elige=ks.length>1&&!s.bono;
+  const uno=(k,v)=>{const gast=!s.q[k],on=!s.bono&&l.length&&(act===k||act===2||(s.dob&&!gast&&act===0&&k===s.q.findIndex(x=>x)));
+    return elige&&!gast?`<button class="kd ${on?'on':''}" ${du(k)} aria-pressed="${on}" aria-label="Mover con el ${v}">${dado(v,c)}</button>`:`<span class="kd ${on?'on':''} ${gast?'gast':''}">${dado(v,c)}</span>`};
+  const txt=!l.length?'':s.bono?`Mueve ${s.n}`:s.f[s.t][l[0]%10]<0?'Saca ficha':`Mueve ${s.q[act]}`;
+  return `<div class="zdado"><div class="tirar ${u.nuevoDado?'gira':''}"><div class="dados par">${uno(0,s.d)}${uno(1,s.d2)}</div><span>${txt}${elige?'<small>Toca un dado para elegirlo</small>':''}</span></div></div>`}
 JUEGOS.parchis={nombre:'Parchís',min:2,max:4,
-  ops:[{k:'dos',t:'Primer 5',v:[[0,'Saca una ficha'],[1,'Saca dos fichas']],d:0}],
+  ops:[{k:'dados',t:'Dados',v:[[2,'Dos dados'],[1,'Un dado']],d:2},{k:'dos',t:'Primera salida',v:[[0,'Saca una ficha'],[1,'Saca dos fichas']],d:0}],
   colores:n=>(n===2?[0,2]:rango(n)).map(c=>COL[c]),
-  reglas:['Con un <b>5</b> sacas ficha de casa, y es obligatorio si puedes. Podéis elegir que el primer 5 saque dos fichas a la vez.','Con un <b>6</b> repites tirada. Si no te quedan fichas en casa, el 6 vale 7. Al tercer 6 seguido, la última ficha que moviste vuelve a casa, salvo que ya esté en el pasillo.','Caer sobre un rival en una casilla normal lo manda a casa y te da <b>20</b> casillas extra. En las casillas con círculo no se puede comer.','Dos fichas del mismo color en una casilla forman una barrera: nadie pasa. Si sacas un 6, debes abrir la tuya.','Para llegar a la meta hace falta el número exacto. Cada ficha que llega te da <b>10</b> casillas extra.','Gana quien meta antes sus cuatro fichas.'],
-  crea:(n,o,ini)=>({f:rango(n).map(()=>[-1,-1,-1,-1]),col:n===2?[0,2]:rango(n),t:ini%n,fase:'tira',d:0,n:0,seis:0,bono:false,um:rango(n).map(()=>-1),dos:o.dos?rango(n).map(()=>1):null}),
+  reglas:['<b>Dos dados:</b> cada dado mueve una ficha. Puedes mover dos fichas distintas, o la misma con los dos. Toca un dado para elegir con cuál mueves.','<b>Salir de casa:</b> con un <b>5</b> en un dado o si los dos <b>suman 5</b>. Con doble 5 salen dos fichas. Es obligatorio si puedes.','<b>Dobles:</b> repites tirada. Al tercer doble seguido, la última ficha que moviste vuelve a casa, salvo que ya esté en el pasillo.','<b>Barrera:</b> dos fichas del mismo color en una casilla, y nadie pasa. Si sacas un doble, debes abrir la tuya, y sus dos fichas no pueden avanzar juntas.','<b>Comer:</b> caer sobre un rival en una casilla normal lo manda a casa y te da <b>20</b> casillas extra. En las casillas con estrella no se puede comer.','<b>Meta:</b> hace falta el número exacto. Cada ficha que llega te da <b>10</b> casillas extra. Gana quien meta antes sus cuatro fichas.','<b>Con un dado:</b> sales con un 5 y repites con un 6. El 6 también obliga a abrir tu barrera, vale 7 si no te quedan fichas en casa y, al tercero seguido, tu última ficha vuelve a casa.','<b>Primera salida:</b> podéis elegir que saque dos fichas a la vez.'],
+  crea:(n,o,ini)=>({f:rango(n).map(()=>[-1,-1,-1,-1]),col:n===2?[0,2]:rango(n),t:ini%n,fase:'tira',d:0,d2:0,dos2:o.dados===2,q:null,dob:false,rota:-1,n:0,seis:0,bono:false,um:rango(n).map(()=>-1),dos:o.dos?rango(n).map(()=>1):null}),
   turnos:s=>[s.t],
   jugadas:(s,p)=>s.fase==='tira'?['tira']:legales(s,p),
   aplica(s,p,m){
     if(m==='tira'){
-      const d=s.d=1+azar(6);s.qd=p;s.msg=`{${p}} saca un ${d}`;s.nt=(s.nt||0)+1;
-      if(d===6&&++s.seis===3){const i=s.um[p];if(i>=0&&s.f[p][i]>=0&&s.f[p][i]<=63){s.f[p][i]=-1;s.msg=`Tercer 6 de {${p}}: su última ficha vuelve a casa`}else s.msg=`Tercer 6 de {${p}}: pierde el turno`;return pasa(s)}
-      s.n=d===6&&!s.f[p].includes(-1)?7:d;s.bono=false;s.fase='mueve';
+      const d=s.d=1+azar(6),d2=s.d2=s.dos2?1+azar(6):0,rep=d2?d===d2:d===6,que=d2?'doble':'6';
+      s.qd=p;s.nt=(s.nt||0)+1;s.dob=!!d2&&rep;s.rota=-1;s.q=d2?[d,d2]:null;s.bono=false;
+      s.msg=!d2?`{${p}} saca un ${d}`:rep?`{${p}} saca doble ${d}`:`{${p}} saca ${d} y ${d2}`;
+      if(rep&&++s.seis===3){const i=s.um[p];s.q=null;if(i>=0&&s.f[p][i]>=0&&s.f[p][i]<=63){s.f[p][i]=-1;s.msg=`Tercer ${que} de {${p}}: su última ficha vuelve a casa`}else s.msg=`Tercer ${que} de {${p}}: pierde el turno`;return pasa(s)}
+      s.n=d===6&&!s.f[p].includes(-1)?7:d;s.fase='mueve';
       if(!legales(s,p).length){s.msg+=' y no puede mover';sigue(s)}
       return}
-    const i=m,c=s.col[p],de=s.f[p][i];let a,bono=0;s.um[p]=i;s.msg='';
+    const i=m%10,n=val(s,m),c=s.col[p],de=s.f[p][i];let a,bono=0;s.um[p]=i;s.msg='';
+    if(s.q&&!s.bono){if(s.dob&&de>=0&&de<=63&&mismo(s,p,de)>1)s.rota=de;if(m>=20)s.q=[0,0];else s.q[m/10|0]=0}
     const camino=[sitio(c,de,i,dup(s,p,i))];
     if(de<0){a=0;s.msg=`{${p}} saca ficha`;
       const o=enCas(s,SAL[c]);if(o.length>1){const [q,j]=o.filter(([q])=>q!==p).pop();s.f[q][j]=-1;bono=20;s.msg=`{${p}} come a {${q}} al salir. Cuenta 20`}}
-    else{a=destino(s,p,i,s.n);for(let k=de+1;k<a;k++)camino.push(sitio(c,k,i,0));
+    else{a=destino(s,p,i,n);for(let k=de+1;k<a;k++)camino.push(sitio(c,k,i,0));
       const k=cas(c,a);if(k&&!SEG.has(k)){const r=enCas(s,k).find(([q])=>q!==p);if(r){s.f[r[0]][r[1]]=-1;bono=20;s.msg=`{${p}} come a {${r[0]}}. Cuenta 20`}}
       if(a===META){bono=10;s.msg=`{${p}} llega a la meta. Cuenta 10`}}
     s.f[p][i]=a;if(de<0&&s.dos&&s.dos[p]){s.dos[p]=0;const j=s.f[p].indexOf(-1);if(enCas(s,SAL[c]).length<2){s.f[p][j]=0;s.msg=s.msg||'';s.msg=`{${p}} saca dos fichas`+(bono?'. '+s.msg:'')}}
@@ -68,9 +91,11 @@ JUEGOS.parchis={nombre:'Parchís',min:2,max:4,
     if(s.f[p].every(x=>x===META)){s.over={g:[p]};return}
     if(bono){s.n=bono;s.bono=true;s.fase='mueve';if(legales(s,p).length)return;s.msg+=', pero no puede moverlas'}
     sigue(s)},
-  solo(s,p){if(s.fase!=='mueve')return null;const l=legales(s,p);return l.length===1||l.every(i=>s.f[p][i]===s.f[p][l[0]])?l[0]:null},
+  solo(s,p){if(s.fase!=='mueve')return null;const l=legales(s,p);return l.length===1||l.every(m=>s.f[p][m%10]===s.f[p][l[0]%10]&&(m/10|0)===(l[0]/10|0))?l[0]:null},
+  ui(u,k){u.sel=k},
   ia(s,p,nv){if(s.fase==='tira')return 'tira';const l=legales(s,p);if(!nv)return elige(l);
-    return elige(mejores(l,i=>{const de=s.f[p][i],c=s.col[p];if(de<0)return 100;const a=destino(s,p,i,s.n),k=cas(c,a);let v=a*.12;
+    return elige(mejores(l,m=>{const i=m%10,n=val(s,m),de=s.f[p][i],c=s.col[p];if(de<0)return 100;const a=destino(s,p,i,n),k=cas(c,a);let v=s.q?n*.12+a*.05:a*.12;
+      const otro=s.q&&!s.bono?s.q[1-(m/10|0)]:0;if(nv===2&&otro&&a+otro<=63){const z=cas(c,a+otro);if(!SEG.has(z)&&enCas(s,z).some(([q])=>q!==p))v+=40}
       if(a===META)v+=45;if(k&&!SEG.has(k)&&enCas(s,k).some(([q])=>q!==p))v+=60;
       if(a>63&&de<=63)v+=14;if(k&&SEG.has(k))v+=8;
       const x0=riesgo(s,p,de)*(8+de*.35),barr=de<=63&&mismo(s,p,de)>1;s.f[p][i]=a;
@@ -79,7 +104,7 @@ JUEGOS.parchis={nombre:'Parchís',min:2,max:4,
       s.f[p][i]=de;return v+x0-x1*(nv===2?1.1:.6)}))},
   info:(s,p)=>`${s.f[p].filter(x=>x===META).length} de 4 en meta`,
   pinta(s,yo,u){
-    const l=u.puede&&s.fase==='mueve'?legales(s,yo):[];
+    const l=u.puede&&s.fase==='mueve'?legales(s,yo):[],ks=[...new Set(l.map(m=>m/10|0))],act=ks.includes(u.sel)?u.sel:ks[0],con=i=>l.includes(i+10*act)?i+10*act:l.find(m=>m%10===i);
     const G=c=>`url(#${tinte(c)})`,R=([x,y,w,h],f,b)=>`<rect x="${x+.05}" y="${y+.05}" width="${w-.1}" height="${h-.1}" rx=".2" fill="${f}" stroke="${b}" stroke-width=".045"/>`;
     const EST='M0-.4L.11-.14.39-.12.17.06.24.33 0 .18-.24.33-.17.06-.39-.12-.11-.14z';
     const casillas=rango(68).map(i=>{const k=i+1,q=rect(k),sa=SAL.indexOf(k),en=[68,17,34,51].indexOf(k),mx=q[0]+q[2]/2,my=q[1]+q[3]/2,seg=SEG.has(k);
@@ -89,9 +114,9 @@ JUEGOS.parchis={nombre:'Parchís',min:2,max:4,
     const orden=s.f.flatMap((h,p)=>h.map((x,i)=>[p,i])).sort((a,b)=>(a[0]===yo)-(b[0]===yo));
     return `<div class="conDado"><svg class="tab parchis" viewBox="-.4 -.4 22.8 22.8"><rect x="-.3" y="-.3" width="22.600" height="22.600" rx="1.500" fill="url(#gN)" stroke="url(#gT)" stroke-width=".12"/>${casa}${casillas}${pas}
     ${['M8 14h6l-3-3z','M14 14V8l-3 3z','M8 8h6l-3 3z','M8 8v6l3-3z'].map((d,c)=>`<path d="${d}" fill="${G(COL[c])}" stroke="#120e30" stroke-width=".08" stroke-linejoin="round"/>`).join('')}<circle cx="11" cy="11" r="1.050" fill="#120e30" stroke="url(#gO)" stroke-width=".1"/><g transform="translate(11 11.150) scale(.038)" fill="url(#gO)">${CORONA}</g>
-    ${orden.map(([p,i])=>{const [x,y]=sitio(s.col[p],s.f[p][i],i,dup(s,p,i)),ok=p===yo&&l.includes(i);return ficha(`f${p}-${i}`,x,y,COL[s.col[p]],s.f[p][i]<0?.95:.6,ok?'ok':'',ok?dm(i)+` tabindex="0" role="button" aria-label="Mover ficha ${i+1}"`:'')}).join('')}</svg>
-    <div class="zdado">${u.puede&&s.fase==='tira'?`<button class="tirar" ${dm('tira')}>${dado(s.d,s.qd>=0?u.col[s.qd]:undefined)}<span>Tirar el dado</span></button>`:`<div class="tirar ${u.nuevoDado?'gira':''}">${dado(s.d,s.qd>=0?u.col[s.qd]:undefined)}<span>${l.length?`Mueve ${s.n}`:''}</span></div>`}</div></div>`}
+    ${orden.map(([p,i])=>{const [x,y]=sitio(s.col[p],s.f[p][i],i,dup(s,p,i)),ok=p===yo&&con(i)!==undefined;return ficha(`f${p}-${i}`,x,y,COL[s.col[p]],s.f[p][i]<0?.95:.6,ok?'ok':'',ok?dm(con(i))+` tabindex="0" role="button" aria-label="Mover ficha ${i+1}"`:'')}).join('')}</svg>
+    ${zona(s,u,l,ks,act)}</div>`}
 };
 /* Para las pruebas automáticas */
-JUEGOS.parchis._=({legales,cas,sitio,rect,destino});
+JUEGOS.parchis._=({legales,val,cas,sitio,rect,destino});
 }
