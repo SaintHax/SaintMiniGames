@@ -147,13 +147,19 @@ function cambio(fresco){
   else if(M.s.over)guarda('partida2',null);else guarda('partida2',{modo:M.modo,id:M.id,ops:M.ops,nivel:M.nivel,jug:M.jug,s:M.s,ini:M.ini,marc:M.marc,num:M.num});
   programa(d);
 }
+/* Jugadas que se hacen solas si nadie pulsa a tiempo (tirar el dado del parchís). El plazo cuenta desde que
+   termina la animación y no vuelve a empezar aunque se redibuje la mesa. Devuelve los ms que quedan. */
+const PRISA=5000;
+function plazo(s,d){const k=(s.nt||0)+'|'+s.t;if(M.prK!==k){M.prK=k;M.prT=Date.now()+d+PRISA}return Math.max(0,M.prT-Date.now())}
 function programa(d=0){
   clearTimeout(cron);const g=J(),s=M.s;if(!s||s.over||M.modo==='cliente')return;
   if(s.auto){cron=setTimeout(()=>{g.tic(s);cambio(true)},s.auto+d);return}
   const t=g.turnos(s),auto=p=>M.jug[p].cpu||fuera(M.jug[p]),p=t.find(auto);
   if(p!==undefined){cron=setTimeout(()=>{const v=copia(s);const m=g.ia(g.vista?g.vista(v,p,true):v,p,M.jug[p].cpu?M.nivel:1);
     if(!juega(p,m)){console.error('La CPU ha propuesto una jugada no válida',M.id,m);const l=g.jugadas(s,p);if(l.length)juega(p,l[0])}},d+(M.id==='oca'||M.id==='parchis'?650:850));return}
-  if(t.length===1&&g.solo&&!tapado(quienSoy())){const m=g.solo(s,t[0]);if(m!=null)cron=setTimeout(()=>juega(t[0],m),d+750)}
+  if(t.length===1&&g.solo&&!tapado(quienSoy())){const m=g.solo(s,t[0]);if(m!=null){cron=setTimeout(()=>juega(t[0],m),d+750);return}}
+  const m=t.length===1&&g.prisa?g.prisa(s):null;
+  if(m!=null){const tira=()=>{if(M.modo!=='host'&&$('#dlg').open){cron=setTimeout(tira,1000);return}juega(t[0],m)};cron=setTimeout(tira,plazo(s,d))}
 }
 function mia(m){ // jugada hecha desde esta pantalla
   if(M.modo==='cliente'){if(Date.now()-M.espera<2500)return;M.espera=Date.now();manda(RED.host,{t:'act',m});return}
@@ -162,7 +168,7 @@ function mia(m){ // jugada hecha desde esta pantalla
 /* ---------- Mesa ---------- */
 function partida(){
   pon(`<div class="barra"><button class="ic" id="atras" aria-label="Salir">${IC.atras}</button><h1>${J().nombre}</h1><button class="ic" id="son" aria-label="Sonido">${mudo?IC.mudo:IC.son}</button><button class="ic" id="ayuda">Reglas</button></div>
-  <div class="jugs" id="jugs"></div><div class="msg" id="msg" aria-live="polite"></div><main id="mesa"></main><div class="adorno" aria-hidden="true"><svg viewBox="0 0 160 110">${ARTE[M.id]}</svg></div>`,'mesa');document.body.classList.add('g-'+M.id);clearTimeout(tAnim);M.anim=0;
+  <div class="jugs" id="jugs"></div><div class="msg" id="msg" aria-live="polite"></div><main id="mesa"></main><div class="adorno" aria-hidden="true"><svg viewBox="0 0 160 110">${ARTE[M.id]}</svg></div>`,'mesa');document.body.classList.add('g-'+M.id);clearTimeout(tAnim);M.anim=0;M.prK=null;
   $('#atras').onclick=salir;$('#ayuda').onclick=()=>reglas(M.id);
   $('#son').onclick=()=>{mudo=!mudo;guarda('mudo',mudo);$('#son').innerHTML=mudo?IC.mudo:IC.son};
 }
@@ -195,7 +201,7 @@ function pinta(fresco){
   const viejo={},vf={};mesa.querySelectorAll('.tk').forEach(e=>viejo[e.dataset.k]=[+e.dataset.x,+e.dataset.y]);mesa.querySelectorAll('[data-f]').forEach(e=>vf[e.dataset.f]=e.getBoundingClientRect());
   const foco=document.activeElement&&mesa.contains(document.activeElement)?[document.activeElement.id,document.activeElement.dataset.m,document.activeElement.dataset.u,document.activeElement.value]:null;
   const nuevoDado=(s.nt||0)!==M.nt;
-  Object.assign(M.u,{nom:M.jug.map(j=>esc(j.nom)),col,puede,giro:yo===1&&!compartido(),ancho:innerWidth,nuevoDado});
+  Object.assign(M.u,{nom:M.jug.map(j=>esc(j.nom)),col,puede,giro:yo===1&&!compartido(),ancho:innerWidth,nuevoDado,queda:g.prisa&&g.prisa(s)!=null?plazo(s,durFx())-PRISA:0});
   if(g.vivo)g.vivo(mesa,s,yo,M.u,false);else{mesa.className=fresco?'fresco':'';mesa.innerHTML=g.pinta(s,yo,M.u)}
   if(foco){const e=foco[0]?document.getElementById(foco[0]):[...mesa.querySelectorAll('[data-m],[data-u]')].find(x=>x.dataset.m===foco[1]&&x.dataset.u===foco[2]);if(e){if(foco[0]&&e.value!==undefined&&!fresco)e.value=foco[3];e.focus({preventScroll:true})}}
   if(fresco&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
