@@ -251,6 +251,10 @@ addEventListener('keydown',e=>{
   if((e.key==='Enter'||e.key===' ')&&e.target.closest&&e.target.closest('g[data-m]')){e.preventDefault();pulsa(e);return}
   const yo=quienSoy();if(M.s&&!M.s.over&&J().tecla&&yo>=0&&J().turnos(M.s).includes(yo)&&!tapado(yo)){const m=J().tecla(M.s,e.key);if(m!=null)mia(m)}
 });
+/* Sin menú del botón derecho ni copiar; en las casillas de escribir se puede seleccionar y pegar */
+const escribe=e=>{const n=e.target.nodeType===3?e.target.parentNode:e.target;return !!(n.closest&&n.closest('input,textarea,.url'))};
+addEventListener('contextmenu',e=>{if(!escribe(e)||!e.pointerType||e.pointerType==='mouse')e.preventDefault()}); // en móvil, mantener pulsada una casilla deja pegar
+for(const n of ['copy','cut','selectstart','dragstart'])addEventListener(n,e=>{if(!escribe(e))e.preventDefault()});
 let tRes;addEventListener('resize',()=>{clearTimeout(tRes);tRes=setTimeout(()=>{if(M.pant==='mesa'&&M.id==='domino'&&M.u.ancho!==innerWidth)pinta(false)},200)});
 inicio();
 {const q=new URLSearchParams(location.search).get('sala');if(q)unirse(q)}
