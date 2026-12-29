@@ -54,7 +54,7 @@ function riesgo(s,p,x){ // rivales que podrían comer en x
   s.f.forEach((h,q)=>{if(q!==p)h.forEach(y=>{const c=s.col[q];for(let n=1;n<=7;n++)if(y>=0&&y+n<=63&&cas(c,y+n)===k){r+=n<7?1:.4;break}})});return r}
 /* Dados: botón para tirar, o los dos dados para elegir con cuál se mueve */
 function zona(s,u,l,ks,act){
-  const c=s.qd>=0?u.col[s.qd]:undefined,dos=s.dos2,D=`<div class="dados ${dos?'par':''}">${dado(s.d,c)}${dos?dado(s.d2,c):''}</div>`;
+  const va=u.mueve>=0||s.fase==='mueve',c=u.col[va?s.qd:s.t],dos=s.dos2,D=`<div class="dados ${dos?'par':''}">${dado(va?s.d:0,c)}${dos?dado(va?s.d2:0,c):''}</div>`; // esperando, los dados son de quien va a tirar
   if(u.puede&&s.fase==='tira')return `<div class="zdado"><button class="tirar" ${dm('tira')}>${D}<span>Tirar ${dos?'los dados':'el dado'}</span><i class="prisa"><b style="animation-delay:${Math.round(u.queda||0)}ms"></b></i></button></div>`;
   if(!dos||!s.q||s.fase!=='mueve')return `<div class="zdado"><div class="tirar ${u.nuevoDado?'gira':''}">${D}<span>${l.length?`Mueve ${s.n}`:''}</span></div></div>`;
   const elige=ks.length>1&&!s.bono;
@@ -78,7 +78,7 @@ JUEGOS.parchis={nombre:'Parchís',min:2,max:4,
       s.n=d===6&&!s.f[p].includes(-1)?7:d;s.fase='mueve';
       if(!legales(s,p).length){s.msg+=' y no puede mover';sigue(s)}
       return}
-    const i=m%10,n=val(s,m),c=s.col[p],de=s.f[p][i];let a,bono=0;s.um[p]=i;s.msg='';
+    const i=m%10,n=val(s,m),c=s.col[p],de=s.f[p][i];let a,bono=0;s.um[p]=i;s.msg=de<0?'':`{${p}} avanza ${n}`;
     if(s.q&&!s.bono){if(s.dob&&de>=0&&de<=63&&mismo(s,p,de)>1)s.rota=de;if(m>=20)s.q=[0,0];else s.q[m/10|0]=0}
     const camino=[sitio(c,de,i,dup(s,p,i))];
     if(de<0){a=0;s.msg=`{${p}} saca ficha`;
@@ -115,7 +115,7 @@ JUEGOS.parchis={nombre:'Parchís',min:2,max:4,
     const orden=s.f.flatMap((h,p)=>h.map((x,i)=>[p,i])).sort((a,b)=>(a[0]===yo)-(b[0]===yo));
     return `<div class="conDado"><svg class="tab parchis" viewBox="-.4 -.4 22.8 22.8"><rect x="-.3" y="-.3" width="22.600" height="22.600" rx="1.500" fill="url(#gN)" stroke="url(#gT)" stroke-width=".12"/>${casa}${casillas}${pas}
     ${['M8 14h6l-3-3z','M14 14V8l-3 3z','M8 8h6l-3 3z','M8 8v6l3-3z'].map((d,c)=>`<path d="${d}" fill="${G(COL[c])}" stroke="#120e30" stroke-width=".08" stroke-linejoin="round"/>`).join('')}<circle cx="11" cy="11" r="1.050" fill="#120e30" stroke="url(#gO)" stroke-width=".1"/><g transform="translate(11 11.150) scale(.038)" fill="url(#gO)">${CORONA}</g>
-    ${orden.map(([p,i])=>{const [x,y]=sitio(s.col[p],s.f[p][i],i,dup(s,p,i)),ok=p===yo&&con(i)!==undefined;return ficha(`f${p}-${i}`,x,y,COL[s.col[p]],s.f[p][i]<0?.95:.6,ok?'ok':'',ok?dm(con(i))+` tabindex="0" role="button" aria-label="Mover ficha ${i+1}"`:'')}).join('')}</svg>
+    ${orden.map(([p,i])=>{const [x,y]=sitio(s.col[p],s.f[p][i],i,dup(s,p,i)),ok=p===yo&&con(i)!==undefined;return ficha(`f${p}-${i}`,x,y,COL[s.col[p]],s.f[p][i]<0?.95:.6,ok?'ok':p===(u.mueve>=0?u.mueve:s.t)&&!s.over?'turno':'',ok?dm(con(i))+` tabindex="0" role="button" aria-label="Mover ficha ${i+1}"`:'')}).join('')}</svg>
     ${zona(s,u,l,ks,act)}</div>`}
 };
 /* Para las pruebas automáticas */

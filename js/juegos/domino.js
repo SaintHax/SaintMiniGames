@@ -58,7 +58,7 @@ JUEGOS.domino={nombre:'Dominó',min:2,max:4,
       if(s.pas>=s.n){const tot=s.man.map(h=>suma(h.map(pts))),q=s.par?2:s.n,e=rango(q).map(g=>suma(tot.filter((_,i)=>eq(s,i)===g))),mn=Math.min(...e),g=e.filter(x=>x===mn).length>1?-1:e.indexOf(mn);
         if(g>=0)s.t=s.par?(eq(s,s.t)===g?s.t:(s.t+1)%s.n):g;return cierra(s,g,true)}
       s.t=(p+1)%s.n;return}
-    s.man[p].splice(s.man[p].indexOf(m.f),1);s.pas=0;s.sal=null;s.ult=m.f;s.msg='';
+    s.man[p].splice(s.man[p].indexOf(m.f),1);s.pas=0;s.sal=null;s.ult=m.f;s.msg=`{${p}} pone ${V(m.f).join('-')}`;
     let [a,b]=V(m.f);const [i,d]=ext(s);
     if(i===null)s.mesa=[{f:m.f,v:[a,b]}];
     else if(m.e===0){if(b!==i)[a,b]=[b,a];s.mesa.unshift({f:m.f,v:[a,b]});s.c0++}

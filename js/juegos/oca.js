@@ -46,7 +46,7 @@ JUEGOS.oca={nombre:'La oca',min:2,max:6,
     else if(c===52)atrapa(s,p,52,s.o.carcel,'va a la cárcel')
     else if(c===42){f=30;s.msg=`{${p}} se pierde en el laberinto y retrocede a la 30`}
     else if(c===58){f=1;s.msg=`{${p}} cae en la calavera y vuelve a empezar`}
-    s.pos[p]=f;cam.push(sitio(s,p,f));mueveFx(s,'o'+p,cam);
+    s.pos[p]=f;cam.push(sitio(s,p,f));mueveFx(s,'o'+p,cam);if(f!==c)s.fx.salto=1;
     if(f===63){s.over={g:[p]};return}
     if(!otra)avanza(s)},
   ia:()=>'tira',
@@ -61,9 +61,9 @@ JUEGOS.oca={nombre:'La oca',min:2,max:6,
     /* cinta que une las casillas en orden */
     const cinta=rango(62).map(i=>{const [a,b]=XY[i+1],[c,d]=XY[i+2];return `<path d="M${a*A+6} ${b*A+6}L${c*A+6} ${d*A+6}" stroke="${mezcla(tono(i+1),'#0b0a20',.5)}" stroke-width="11.300" stroke-linecap="round"/>`}).join('');
     const estre=rango(40).map(i=>`<circle cx="${(i*37.700)%108}" cy="${(i*23.300)%84}" r="${.12+(i%3)*.08}" fill="#fff" opacity=".5"/>`).join('');
-    const cd=s.qd>=0?u.col[s.qd]:undefined,dds=`<div class="dados">${dado(s.d,cd)}${s.d2||(!s.d&&s.o.dados===2)?dado(s.d2,cd):''}</div>`;
+    const va=u.mueve>=0,cd=u.col[va?u.mueve:s.t],dds=`<div class="dados">${dado(va?s.d:0,cd)}${(va?s.d2:s.o.dados===2&&s.pos[s.t]<60)?dado(va?s.d2:0,cd):''}</div>`; // esperando, el dado es de quien va a tirar
     return `<div class="conDado"><svg class="tab oca" viewBox="-1.5 -1.5 111 87"><rect x="-1.2" y="-1.2" width="110.400" height="86.400" rx="4.500" fill="url(#gN)" stroke="url(#gT)" stroke-width=".6"/>${estre}${cinta}${cel}
-    ${s.pos.map((c,p)=>{const [x,y]=sitio(s,p,c);return ficha('o'+p,x,y,u.col[p],2.7,p===s.t&&!s.over?'turno':'')}).join('')}</svg>
+    ${s.pos.map((c,p)=>{const [x,y]=sitio(s,p,c);return ficha('o'+p,x,y,u.col[p],2.7,p===(va?u.mueve:s.t)&&(va||!s.over)?'turno':'')}).join('')}</svg>
     <div class="zdado">${u.puede?`<button class="tirar" ${dm('tira')}>${dds}<span>${s.o.dados===2&&s.pos[s.t]<60?'Tirar los dados':'Tirar el dado'}</span></button>`:`<div class="tirar ${u.nuevoDado?'gira':''}">${dds}<span></span></div>`}</div></div>`}
 };
 JUEGOS.oca._=({XY,OCA});

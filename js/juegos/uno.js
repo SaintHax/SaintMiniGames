@@ -50,7 +50,7 @@ JUEGOS.uno={nombre:'UNO',min:2,max:6,
       if(k&&casa(s,p,x)){s.fase='rob';s.rob=x.i}else s.t=sig(s,p);return}
     if(m.k==='pasa'){s.fase='j';s.rob=null;s.t=sig(s,p);s.msg=`{${p}} pasa`;return}
     const h=s.man[p],x=h.splice(h.findIndex(y=>y.i===m.i),1)[0],ileg=x.v==='+4'&&!legal4(s,p);let reta=false;s.fase='j';s.rob=null;s.des.push(x);s.col=x.c===4?m.c:x.c;s.ca=p;
-    s.msg=x.c===4?`{${p}} pide ${NC[m.c]}`:'';
+    s.msg=x.c===4?`{${p}} pide ${NC[m.c]}`:/^\d$/.test(x.v)?`{${p}} echa un ${x.v} ${NC[x.c]}`:'';
     let salto=1;
     if(x.v==='salto'){salto=2;s.msg=`{${sig(s,p)}} pierde el turno`}
     if(x.v==='cambio'){s.dir=-s.dir;if(s.n===2)salto=2;s.msg='Cambio de sentido'}
