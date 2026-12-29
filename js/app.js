@@ -197,7 +197,7 @@ function pinta(fresco){
     $('#msg').innerHTML=`<div class="fin"><h2>${tit}</h2>${s.msg?`<p>${texto(s.msg)}</p>`:''}<div class="fila">${M.modo==='cliente'?'<p>Esperando a que el anfitrión empiece otra…</p>':`<button class="bt pri" id="rev">Jugar otra vez</button><button class="bt" id="otro">${M.modo==='host'?'Volver a la sala':'Cambiar de juego'}</button>`}</div></div>`;
     if($('#rev'))$('#rev').onclick=()=>{if(M.modo==='host'){sientaSala();if(M.jug.length<g.min){M.s=null;salaCambia();verSala();return avisa('Falta gente para otra partida.')}}empieza()};
     if($('#otro'))$('#otro').onclick=()=>{M.s=null;if(M.modo==='host'){RED.gente=RED.gente.filter(x=>!x.fuera);salaCambia();verSala()}else inicio()};
-  }else $('#msg').innerHTML=`<p class="tu">${g.lema?g.lema(s):puede?(compartido()?`Turno de <b>${esc(M.jug[yo].nom)}</b>`:'<b>Tu turno</b>'):t.length?`Turno de <b>${t.map(p=>esc(M.jug[p].nom)).join(' y ')}</b>`:''}</p><p>${texto(s.msg)||(yo<0&&M.modo==='cliente'?'Estás viendo la partida':'')}</p>`;
+  }else $('#msg').innerHTML=`<p class="tu">${g.lema?g.lema(s):puede?(compartido()?`Turno de <b>${esc(M.jug[yo].nom)}</b>`:'<b>Tu turno</b>'):t.length?`Turno de <b>${t.map(p=>esc(M.jug[p].nom)).join(' y ')}</b>`:''}</p><p>${texto(s.msg)||(yo<0&&M.modo==='cliente'?'Estás viendo la partida':'')}</p>${g.pie&&!tapa?g.pie(s,yo,{...M.u,puede}):''}`;
   if(tapa){mesa.innerHTML=`<div class="tapa"><h2>Pásale el dispositivo a ${esc(M.jug[yo].nom)}</h2><p>Que no mire nadie más.</p><button class="bt pri gr" id="listo">Soy ${esc(M.jug[yo].nom)}, ver mi juego</button></div>`;
     $('#listo').onclick=()=>{M.visto=yo;pinta(false);programa()};return}
   /* tablero con animación: se recuerda dónde estaba cada pieza y se mueve hasta su nuevo sitio */
@@ -227,9 +227,9 @@ function pinta(fresco){
 function pulsa(e){
   const b=e.target.closest('[data-m],[data-u]');if(!b||M.pant!=='mesa'||!M.s||M.s.over)return;
   if(b.dataset.m)return mia(JSON.parse(b.dataset.m));
-  let s=M.s;const yo=quienSoy();const antes={sel:M.u.sel,cam:JSON.stringify(M.u.cam),uno:M.u.uno};
+  let s=M.s;const yo=quienSoy();const antes={sel:M.u.sel,cam:JSON.stringify(M.u.cam),uno:M.u.uno,of:M.u.of,ab:M.u.ab};
   const m=J().ui(M.u,JSON.parse(b.dataset.u),s,yo);
-  if(m!==undefined&&m!==null)mia(m);else if(antes.sel!==M.u.sel||antes.cam!==JSON.stringify(M.u.cam)||antes.uno!==M.u.uno)pinta(false);
+  if(m!==undefined&&m!==null)mia(m);else if(antes.sel!==M.u.sel||antes.cam!==JSON.stringify(M.u.cam)||antes.uno!==M.u.uno||antes.of!==M.u.of||antes.ab!==M.u.ab)pinta(false);
 }
 /* Arrastrar y soltar en damas, ajedrez, UNO y dominó. Tocar para elegir sigue funcionando igual. */
 let lleva=null,saltaClic=false;
