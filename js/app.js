@@ -26,7 +26,7 @@ function inicio(){
   pon(`<header class="porta"><img src="img/corona.png" alt="" width="132" height="132"><h1>SaintMiniGames</h1>
     <form id="unir"><label for="cod">Código de sala</label><div><input id="cod" maxlength="5" placeholder="ABCDE" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="bt pri">Entrar</button></div></form></header>
     ${p&&JUEGOS[p.id]?`<button class="seguir" id="seguir">Continuar tu partida de ${JUEGOS[p.id].nombre}</button>`:''}
-    <main class="juegos">${Object.entries(JUEGOS).map(([id,g])=>`<button class="jg" data-j="${id}"><svg viewBox="0 0 160 110" aria-hidden="true">${ARTE[id]}</svg><b>${g.nombre}</b><span>${g.max===1?'1 jugador':g.min===g.max?'2 jugadores':`De ${g.min} a ${g.max} jugadores`}</span></button>`).join('')}</main>`,'inicio');
+    <main class="juegos">${Object.entries(JUEGOS).map(([id,g])=>`<button class="jg" data-j="${id}"><svg viewBox="0 0 ${g.ancho||160} 110" aria-hidden="true">${ARTE[g.ancho?id+'Portada':id]}</svg><b>${g.nombre}</b><span>${g.max===1?'1 jugador':g.min===g.max?'2 jugadores':`De ${g.min} a ${g.max} jugadores`}</span></button>`).join('')}</main>`,'inicio');
   app.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>prepara(b.dataset.j));
   $('#unir').onsubmit=ev=>{ev.preventDefault();unirse($('#cod').value)};
   if(p&&$('#seguir'))$('#seguir').onclick=()=>{Object.assign(M,p,{u:{},visto:-1,espera:0,fxn:p.s.fx?p.s.fx.n:0,nt:p.s.nt||0,tn:p.s.tiro?p.s.tiro.n:0,contada:false});partida();cambio(true)};
@@ -38,7 +38,7 @@ const htmlOps=(id,ops)=>(JUEGOS[id].ops||[]).map(x=>`<div class="op"><span>${x.t
 function escOps(id,ops,luego){for(const x of JUEGOS[id].ops||[])app.querySelectorAll(`[data-op-${x.k}]`).forEach(b=>b.onclick=()=>{ops[x.k]=JSON.parse(b.getAttribute('data-op-'+x.k));guarda('ops-'+id,ops);luego()})}
 const miNom=()=>lee('nom','')||'Jugador 1';
 function prepara(id){
-  const g=JUEGOS[id];if(g.solitario)return g.elige();if(conf.id!==id){conf={id,modo:conf.modo,ops:opsDe(id),nivel:lee('nivel',1),riv:1,loc:lee('loc',null)||[{nom:miNom()},{nom:'Jugador 2'}]}}
+  const g=JUEGOS[id];if(g.solitario||g.propia)return g.elige();if(conf.id!==id){conf={id,modo:conf.modo,ops:opsDe(id),nivel:lee('nivel',1),riv:1,loc:lee('loc',null)||[{nom:miNom()},{nom:'Jugador 2'}]}}
   conf.riv=Math.min(Math.max(conf.riv,g.min-1),g.max-1);conf.loc=conf.loc.slice(0,g.max);while(conf.loc.length<g.min)conf.loc.push({nom:'Jugador '+(conf.loc.length+1)});
   const c=conf,hayCpu=c.modo==='solo'||(c.modo==='local'&&c.loc.some(x=>x.cpu));
   pon(`<div class="barra"><button class="ic" id="atras" aria-label="Volver">${IC.atras}</button><h1>${g.nombre}</h1><button class="ic" id="ayuda">Reglas</button></div>
@@ -80,6 +80,7 @@ function unirse(cod){
 }
 let SALA=null; // última información de sala recibida por un invitado
 function verSala(){
+  if(propio())return propio().pinta();
   const h=RED.rol==='host',x=h?{cod:RED.cod,gente:RED.gente,id:M.id,ops:M.ops,nivel:M.nivel,cpus:M.cpus,yo:0}:SALA,g=JUEGOS[x.id];
   if(h){M.cpus=x.cpus=Math.max(0,Math.min(M.cpus,g.max-Math.min(x.gente.length,g.max)))}
   const tot=Math.min(x.gente.length,g.max)+x.cpus,falta=g.min-tot,op=(g.ops||[]).map(o=>`${o.t}: ${o.v.find(([v])=>v===x.ops[o.k])?.[1]??''}`);
@@ -105,8 +106,8 @@ function sientaSala(){const g=J(),antes=M.jug.map(j=>j.red||j.nom).join();
   M.jug=[...RED.gente.filter(p=>!p.fuera).slice(0,g.max).map(p=>({nom:p.nom,red:p.id})),...NCPU.slice(0,M.cpus).map(nom=>({nom,cpu:true}))].slice(0,g.max);
   if(antes!==M.jug.map(j=>j.red||j.nom).join()||M.marcId!==M.id)M.marc=M.jug.map(()=>0);M.marcId=M.id}
 function clienteRecibe(m){
-  if(m.t==='sala'){if(!JUEGOS[m.id]||JUEGOS[m.id].solitario)return;SALA=m;if(!location.search.includes(m.cod))history.replaceState(null,'','?sala='+encodeURIComponent(m.cod)); // así, al recargar, se vuelve a entrar
-    if(!m.jugando||M.pant==='espera'){M.s=null;M.id=m.id;verSala()}return}
+  if(m.t==='sala'){if(!JUEGOS[m.id]||JUEGOS[m.id].solitario)return;SALA=m;const pr=JUEGOS[m.id].red;if(pr&&m.jugando){M.s=null;M.id=m.id;M.ops=m.ops}if(!location.search.includes(m.cod))history.replaceState(null,'','?sala='+encodeURIComponent(m.cod)); // así, al recargar, se vuelve a entrar
+    if(!m.jugando||M.pant==='espera'&&!pr){M.s=null;M.id=m.id;verSala()}return}
   if(!JUEGOS[m.id])return;
   const nueva=!M.s||m.n!==M.num||M.pant!=='mesa';
   Object.assign(M,{id:m.id,s:m.s,yo:m.yo,jug:m.jug,marc:m.marc,num:m.n,espera:0});
@@ -115,6 +116,7 @@ function clienteRecibe(m){
 }
 function salir(){
   const s=M.s&&!M.s.over,fin=()=>{clearTimeout(cron);redFuera();M.s=null;M.modo=null;history.replaceState(null,'',location.pathname);inicio()};
+  if(propio()&&propio().salir(fin))return;
   if(M.modo==='host'&&RED.gente.length>1)return dialogo('¿Cerrar la sala?','<p>Eres el anfitrión: si sales, la sala se cierra para todos.</p>',[['Seguir aquí',null],['Cerrar la sala',fin,'pri']]);
   if(M.modo==='cliente'&&s&&M.yo>=0)return dialogo('¿Salir de la partida?','<p>La CPU terminará la partida por ti.</p>',[['Seguir jugando',null],['Salir',fin,'pri']]);
   fin();

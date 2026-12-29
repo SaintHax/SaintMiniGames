@@ -39,19 +39,20 @@ input:hover,input:focus,select:hover{border-color:var(--cyan);outline:none}optio
 .fila{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}.fila input{width:auto;flex:1 1 170px}
 .nota{font-size:.93em;color:var(--muted)}
 
-/* Portada: la rejilla llena todo el alto y no deja huecos (18 juegos) */
+/* Portada: la rejilla llena todo el alto y no deja huecos (18 juegos y Garabato, que ocupa el resto de su fila) */
 .porta{display:flex;align-items:center;gap:clamp(12px,1.5vw,28px);padding:clamp(12px,2.4vh,28px) 0}
 .porta img{width:clamp(64px,10.5vh,116px);height:auto}.porta h1{flex:1;font-size:clamp(30px,6.2vh,64px);background:var(--hl);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:.08em}
 #unir{display:flex;align-items:center;gap:14px}#unir label{color:var(--muted);font-weight:600}#unir div{display:flex;gap:8px}#unir input{width:132px;padding:6px 8px;text-align:center;text-transform:uppercase;letter-spacing:.14em;text-indent:.14em}
 .seguir{display:block;width:100%;margin-bottom:clamp(10px,1vw,18px);padding:11px 20px;border:1px solid transparent;border-radius:var(--r);background:var(--glass);font-weight:600;text-align:center}
-.juegos{flex:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:minmax(138px,1fr);gap:clamp(10px,1vw,20px)}
+.juegos{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(118px,1fr);gap:clamp(10px,1vw,20px)}
 .jg{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:22px;padding:clamp(10px,1.4vh,18px) clamp(14px,1.1vw,24px);background:var(--glass);text-align:left;transition:transform .18s,background-color .18s}
-.jg:hover{transform:translateY(-3px);background:var(--glass-hi)}.jg>svg{flex:1 1 0px;width:100%;height:0;contain:size;min-height:80px;display:block;margin-bottom:clamp(6px,1vh,12px)}
+.jg:hover{transform:translateY(-3px);background:var(--glass-hi)}.jg>svg{flex:1 1 0px;width:100%;height:0;contain:size;min-height:58px;display:block;margin-bottom:clamp(6px,1vh,12px)}
 .jg b{font-size:clamp(16px,1.05vw,22px);font-weight:700;line-height:1.25}.jg span{font-size:clamp(13.500px,.8vw,17px);color:var(--muted)}
-@media(max-width:1000px){.juegos{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.jg[data-j=garabato]{grid-column:span 2}
+@media(max-width:1000px){.juegos{grid-template-columns:repeat(3,minmax(0,1fr))}.jg[data-j=garabato]{grid-column:span 3}}
 @media(max-width:1000px){.porta h1{font-size:clamp(26px,3.8vw,40px);white-space:nowrap}#unir input{width:112px}}
 @media(max-width:760px){.porta{flex-wrap:wrap}.porta h1{font-size:clamp(26px,8.4vw,44px)}#unir{width:100%;justify-content:space-between;gap:10px}#unir div{flex:1;max-width:260px}#unir input{flex:1;width:0}}
-@media(max-width:560px){.juegos{grid-template-columns:repeat(2,minmax(0,1fr))}.porta img{width:56px}}
+@media(max-width:560px){.juegos{grid-template-columns:repeat(2,minmax(0,1fr))}.jg[data-j=garabato]{grid-column:span 2}.porta img{width:56px}}
 
 /* Barra superior */
 .barra{display:flex;align-items:center;gap:8px;padding:clamp(10px,1.8vh,18px) 0}.barra h1{flex:1;font-size:clamp(20px,3.200vh,32px);padding-left:4px}
