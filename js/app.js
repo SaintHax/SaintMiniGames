@@ -22,11 +22,11 @@ const reglas=id=>dialogo(JUEGOS[id].nombre,`<ul>${JUEGOS[id].reglas.map(r=>`<li>
 /* ---------- Portada ---------- */
 function pon(html,pant){M.pant=pant;document.body.className=pant;app.innerHTML=html;scrollTo(0,0)}
 function inicio(){
-  clearTimeout(cron);const p=lee('partida2',null),e=lee('est',{});
+  clearTimeout(cron);const p=lee('partida2',null);
   pon(`<header class="porta"><img src="img/corona.png" alt="" width="132" height="132"><h1>SaintMiniGames</h1>
     <form id="unir"><label for="cod">Código de sala</label><div><input id="cod" maxlength="5" placeholder="ABCDE" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="bt pri">Entrar</button></div></form></header>
     ${p&&JUEGOS[p.id]?`<button class="seguir" id="seguir">Continuar tu partida de ${JUEGOS[p.id].nombre}</button>`:''}
-    <main class="juegos">${Object.entries(JUEGOS).map(([id,g])=>`<button class="jg" data-j="${id}"><svg viewBox="0 0 160 110" aria-hidden="true">${ARTE[id]}</svg><b>${g.nombre}</b><span>${g.marca?g.marca():e[id]?`${e[id].g} de ${e[id].j} ganadas`:g.min===g.max?'2 jugadores':`De ${g.min} a ${g.max} jugadores`}</span></button>`).join('')}</main>`,'inicio');
+    <main class="juegos">${Object.entries(JUEGOS).map(([id,g])=>`<button class="jg" data-j="${id}"><svg viewBox="0 0 160 110" aria-hidden="true">${ARTE[id]}</svg><b>${g.nombre}</b><span>${g.max===1?'1 jugador':g.min===g.max?'2 jugadores':`De ${g.min} a ${g.max} jugadores`}</span></button>`).join('')}</main>`,'inicio');
   app.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>prepara(b.dataset.j));
   $('#unir').onsubmit=ev=>{ev.preventDefault();unirse($('#cod').value)};
   if(p&&$('#seguir'))$('#seguir').onclick=()=>{Object.assign(M,p,{u:{},visto:-1,espera:0,fxn:p.s.fx?p.s.fx.n:0,nt:p.s.nt||0,tn:p.s.tiro?p.s.tiro.n:0,contada:false});partida();cambio(true)};
@@ -230,7 +230,6 @@ function pinta(fresco){
   if(fresco){
     if(over){if(!M.contada){M.contada=true;const w=s.over.g,yoG=w.includes(yo)&&!compartido();
       if(M.modo!=='cliente'){w.forEach(p=>M.marc[p]++)}
-      if(yo>=0&&!compartido()){const e=lee('est',{});e[M.id]=e[M.id]||{j:0,g:0};e[M.id].j++;if(yoG)e[M.id].g++;guarda('est',e)}
       suena(!w.length||yoG||compartido()?'gana':'pierde')}}
     else if(rit){if(rit.tira)suena('dado');if(rit.fx)suena(rit.at.slice(1).map((m,i)=>[rit.fx.salto&&i===rit.at.length-2?660:392,m/1000,.05]),.6)}
     else{const tp=puede+'|'+yo;if(!tras||puede&&tp!==turnoPrevio)suena(g.son?g.son(s):nuevoDado?'dado':puede&&tp!==turnoPrevio?'turno':'pon');turnoPrevio=tp}

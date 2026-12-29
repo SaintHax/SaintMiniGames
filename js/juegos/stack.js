@@ -50,7 +50,6 @@ const pisos=n=>`${n} ${n===1?'piso':'pisos'}`,barra=t=>`<div class="barra"><butt
 const botones=vuelve=>{$('#atras').onclick=vuelve;$('#ayuda').onclick=e=>{e.currentTarget.blur();reglas('stack')};$('#son').onclick=e=>{mudo=!mudo;guarda('mudo',mudo);$('#son').innerHTML=mudo?IC.mudo:IC.son;e.currentTarget.blur()}};
 JUEGOS.stack={nombre:'Stack',min:1,max:1,solitario:true,
   reglas:['Apila pisos sin que se te acabe la plataforma. Es para una persona.','<b>Soltar:</b> la pieza va y viene sobre la torre. Suéltala cuando esté encima.','<b>Corte:</b> lo que sobresale se cae, y la siguiente pieza sale de ese tamaño.','<b>Perfecto:</b> si la dejas casi clavada, no pierdes nada.','<b>Racha:</b> desde el quinto perfecto seguido, cada uno hace crecer la plataforma, hasta el tamaño inicial.','<b>Velocidad:</b> sube con los pisos y con la racha. En Ascensión, solo con los pisos.','<b>Final:</b> si la pieza cae fuera de la torre, se acaba la partida.','<b>Turbo:</b> todo va el doble de rápido.','<b>Ascensión:</b> la velocidad sube un 20 % cada 25 pisos.','<b>Rotación:</b> la cámara gira alrededor de la torre.','<b>Contrarreloj:</b> empiezas con 5 segundos y cada perfecto te da 1 más. Al llegar a cero, se acaba.','<b>Controles:</b> toca la pantalla, haz clic o pulsa la barra espaciadora.'],
-  marca:()=>{const r=Math.max(0,...Object.values(records()).map(x=>x.n));return r?`Récord: ${pisos(r)}`:'5 modos, 1 jugador'},
   _:{nueva,mueve,suelta,vel,piso,tono,cima,ojo,TAM,VIAJE,MODOS,SON}
 };
 /* Elegir modo: cada tarjeta enseña su torre */
