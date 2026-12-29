@@ -231,7 +231,7 @@ function pulsa(e){
   const m=J().ui(M.u,JSON.parse(b.dataset.u),s,yo);
   if(m!==undefined&&m!==null)mia(m);else if(antes.sel!==M.u.sel||antes.cam!==JSON.stringify(M.u.cam)||antes.uno!==M.u.uno)pinta(false);
 }
-/* Arrastrar y soltar en damas, UNO y dominó. Tocar para elegir sigue funcionando igual. */
+/* Arrastrar y soltar en damas, ajedrez, UNO y dominó. Tocar para elegir sigue funcionando igual. */
 let lleva=null,saltaClic=false;
 app.addEventListener('pointerdown',e=>{const el=!lleva&&!e.button&&e.target.closest('.damas [data-u]:has(.mov,.pz),.mano-u .ok,.mano-d .ok');if(el)lleva={id:e.pointerId,el,x:e.clientX,y:e.clientY,n:null}});
 addEventListener('pointermove',e=>{const l=lleva;if(!l||e.pointerId!==l.id)return;const dx=e.clientX-l.x,dy=e.clientY-l.y;
