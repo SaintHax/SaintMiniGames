@@ -68,7 +68,7 @@ JUEGOS.bingo={nombre:'Bingo',min:2,max:30,maxLocal:6,siempre:true,
       const tapa=(k,n)=>jug?u.cam.includes(`${p}.${k}.${n}`):sale(n),listo=q=>s.car[p].some((c,k)=>cumple(c,q,n=>tapa(k,n)));
       const bot=(q,t,no)=>`<button class="bt gr ${listo(q)&&!no?'pri':''}" ${listo(q)&&puede(s,p,q)?dm({q,p}):'disabled'}>${t}</button>`;
       return `<section class="bgr" style="--c:${u.col[p]}">${s.car[p].map((c,k)=>{const q=nums(c).filter(n=>!tapa(k,n)).length;
-        return `<div class="bcar ${over&&s.over.g.includes(p)&&!q?'gana':''}"><header><i></i><b>${u.nom[p]}</b><span>${s.car[p].length>1?`Cartón ${k+1}`:''}</span></header><div class="bnum">${c.map((n,i)=>{if(!n)return '<i aria-hidden="true"></i>';const f=fila(c,i/9|0).every(x=>tapa(k,x)),cl=`${tapa(k,n)?'ya':''} ${f?'lin':''}`;
+        return `<div class="bcar ${over&&s.over.g.includes(p)&&!q?'gana':''}"><header>${u.ava?u.ava[p]:'<i></i>'}<b>${u.nom[p]}</b><span>${s.car[p].length>1?`Cartón ${k+1}`:''}</span></header><div class="bnum">${c.map((n,i)=>{if(!n)return '<i aria-hidden="true"></i>';const f=fila(c,i/9|0).every(x=>tapa(k,x)),cl=`${tapa(k,n)?'ya':''} ${f?'lin':''}`;
           return jug?`<button class="${cl}" ${du([p,k,n])} aria-pressed="${tapa(k,n)}">${n}</button>`:`<span class="${cl}">${n}</span>`}).join('')}</div></div>`}).join('')}
         ${jug?`<div class="bcan">${s.linea?bot('linea',s.lin?`Línea: ${s.lin.map(x=>u.nom[x]).join(' y ')}`:'¡Línea!',!!s.lin):''}${bot('bingo','¡Bingo!')}</div>`:''}</section>`};
     const queda=s.ver?`<strong>${s.ver.q==='bingo'?'¡Bingo!':'¡Línea!'}</strong>`:`<div class="bult">${s.bol.slice(-6,-1).reverse().map(n=>bola(n)).join('')}</div>`;

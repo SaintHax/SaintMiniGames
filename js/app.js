@@ -27,7 +27,7 @@ const reglas=id=>dialogo(JUEGOS[id].nombre,`<ul>${JUEGOS[id].reglas.map(r=>`<li>
 function pon(html,pant){M.pant=pant;document.body.className=pant;app.innerHTML=html;scrollTo(0,0)}
 function inicio(){
   clearTimeout(cron);const p=lee('partida2',null);
-  pon(`<header class="porta"><img src="img/corona.png" alt="" width="132" height="132"><h1>SaintMiniGames</h1>
+  pon(`<header class="porta"><img src="img/corona.png" alt="" width="132" height="132"><h1>SaintMiniGames</h1>${AVA.boton(lee('nom','')||'Tu avatar')}
     <form id="unir"><label for="cod">Código de sala</label><div><input id="cod" maxlength="5" placeholder="ABCDE" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="bt pri">Entrar</button></div></form></header>
     ${p&&JUEGOS[p.id]?`<button class="seguir" id="seguir">Continuar tu partida de ${JUEGOS[p.id].nombre}</button>`:''}
     <main class="juegos">${Object.entries(JUEGOS).map(([id,g])=>`<button class="jg" data-j="${id}"><svg viewBox="0 0 ${g.ancho||160} 110" aria-hidden="true">${ARTE[g.ancho?id+'Portada':id]}</svg><b>${g.nombre}</b><span>${g.max===1?'1 jugador':g.min===g.max?'2 jugadores':`De ${g.min} a ${g.max} jugadores`}</span></button>`).join('')}</main>`,'inicio');
@@ -42,15 +42,15 @@ const htmlOps=(id,ops)=>(JUEGOS[id].ops||[]).map(x=>`<div class="op"><span>${x.t
 function escOps(id,ops,luego){for(const x of JUEGOS[id].ops||[])app.querySelectorAll(`[data-op-${x.k}]`).forEach(b=>b.onclick=()=>{ops[x.k]=JSON.parse(b.getAttribute('data-op-'+x.k));guarda('ops-'+id,ops);luego()})}
 const miNom=()=>lee('nom','')||'Jugador 1';
 function prepara(id){
-  const g=JUEGOS[id];if(g.solitario||g.propia)return g.elige();if(conf.id!==id){conf={id,modo:conf.modo,ops:opsDe(id),nivel:lee('nivel',1),riv:1,loc:lee('loc',null)||[{nom:miNom()},{nom:'Jugador 2'}]}}
+  const g=JUEGOS[id];if(g.solitario||g.propia)return g.elige();if(conf.id!==id){conf={id,modo:conf.modo,ops:opsDe(id),nivel:lee('nivel',1),riv:1,loc:lee('loc',null)||[{nom:miNom(),av:AVA.mio()},{nom:'Jugador 2'}]}}
   conf.riv=Math.min(Math.max(conf.riv,g.min-1),g.max-1);conf.loc=conf.loc.slice(0,g.maxLocal||g.max);while(conf.loc.length<g.min)conf.loc.push({nom:'Jugador '+(conf.loc.length+1)});
   const c=conf,hayCpu=c.modo==='solo'||(c.modo==='local'&&c.loc.some(x=>x.cpu));
   pon(`<div class="barra"><button class="ic" id="atras" aria-label="Volver">${IC.atras}</button><h1>${g.nombre}</h1><button class="ic" id="ayuda">Reglas</button></div>
   <main class="prep"><div class="dib"><svg viewBox="0 0 160 110" aria-hidden="true">${ARTE[id]}</svg></div><div class="panel">
     ${sel('modo',[['solo','Contra la CPU'],['local','Mismo dispositivo'],['online','Online']],c.modo)}
-    ${c.modo!=='local'?`<label class="op" for="nom"><span>Tu nombre</span><input id="nom" maxlength="14" value="${esc(lee('nom',''))}" placeholder="Jugador 1"></label>`:''}
+    ${c.modo!=='local'?`<div class="op"><span>Tu nombre y avatar</span><div class="yo">${AVA.boton()}<input id="nom" maxlength="14" value="${esc(lee('nom',''))}" placeholder="Jugador 1" aria-label="Tu nombre"></div></div>`:''}
     ${c.modo==='solo'&&g.max>2?`<div class="op"><span>Rivales de la CPU</span>${sel('riv',tandas(1,g.max-1,c.riv).map(i=>[i,i]),c.riv)}</div>`:''}
-    ${c.modo==='local'?`<div class="op"><span>Jugadores</span><div class="loc">${c.loc.map((x,i)=>`<div><i style="background:${(g.colores?g.colores(c.loc.length):COLORES)[i]}"></i><input id="l${i}" maxlength="14" value="${esc(x.nom)}" aria-label="Nombre del jugador ${i+1}"><button class="bt ch" data-cpu="${i}" aria-pressed="${!!x.cpu}">${x.cpu?'CPU':'Persona'}</button>${c.loc.length>g.min?`<button class="bt ch" data-quita="${i}" aria-label="Quitar a ${esc(x.nom)}">Quitar</button>`:''}</div>`).join('')}${c.loc.length<(g.maxLocal||g.max)?'<button class="bt ch" id="mas">Añadir jugador</button>':''}</div></div>`:''}
+    ${c.modo==='local'?`<div class="op"><span>Jugadores</span><div class="loc">${c.loc.map((x,i)=>`<div style="--c:${(g.colores?g.colores(c.loc.length):COLORES)[i]}">${x.cpu?AVA.cara('',x.nom):AVA.boton('',AVA.de(x.av,x.nom),`data-avl="${i}"`)}<input id="l${i}" maxlength="14" value="${esc(x.nom)}" aria-label="Nombre del jugador ${i+1}"><button class="bt ch" data-cpu="${i}" aria-pressed="${!!x.cpu}">${x.cpu?'CPU':'Persona'}</button>${c.loc.length>g.min?`<button class="bt ch" data-quita="${i}" aria-label="Quitar a ${esc(x.nom)}">Quitar</button>`:''}</div>`).join('')}${c.loc.length<(g.maxLocal||g.max)?'<button class="bt ch" id="mas">Añadir jugador</button>':''}</div></div>`:''}
     ${htmlOps(id,c.ops)}
     ${hayCpu&&(!g.conNivel||g.conNivel(c.ops))?`<div class="op"><span>Nivel de la CPU</span>${sel('niv',NIV.map((t,i)=>[i,t]),c.nivel)}</div>`:''}
     <button class="bt pri gr" id="ya">${c.modo==='online'?'Crear sala':'Jugar'}</button></div></main>`,'prep');
@@ -58,6 +58,7 @@ function prepara(id){
   $('#atras').onclick=inicio;$('#ayuda').onclick=()=>reglas(id);
   lista('modo',v=>c.modo=v);lista('riv',v=>c.riv=v);lista('niv',v=>{c.nivel=v;guarda('nivel',v)});escOps(id,c.ops,re);
   lista('quita',i=>c.loc.splice(i,1));lista('cpu',i=>{const x=c.loc[i];x.cpu=!x.cpu;if(/^Jugador \d$/.test(x.nom)||NOMBRES.flat().includes(x.nom))x.nom=x.cpu?bots(1,c.loc.map(y=>y.nom))[0]:'Jugador '+(i+1)});
+  lista('avl',i=>{const x=c.loc[i];AVA.edita({av:AVA.de(x.av,x.nom),nom:x.nom,fin:(a,n)=>{x.av=a;if(n)x.nom=n;guarda('loc',c.loc);re()}})});
   if($('#mas'))$('#mas').onclick=()=>{c.loc.push({nom:'Jugador '+(c.loc.length+1)});re()};
   if($('#nom'))$('#nom').oninput=e=>guarda('nom',e.target.value.trim());
   c.loc.forEach((x,i)=>{const e=$('#l'+i);if(e)e.oninput=()=>{x.nom=e.value.trim()||'Jugador '+(i+1)}});
@@ -66,7 +67,7 @@ function prepara(id){
     if(c.modo==='online')return abreSala();
     if(c.modo==='local'&&c.loc.every(x=>x.cpu))return avisa('Tiene que jugar al menos una persona.');
     M.modo=c.modo;if(c.modo==='local')guarda('loc',c.loc);
-    M.jug=c.modo==='solo'?[{nom:miNom()},...bots(c.riv,[miNom()]).map(nom=>({nom,cpu:true}))]:c.loc.map(x=>({nom:x.nom,cpu:!!x.cpu}));
+    M.jug=c.modo==='solo'?[{nom:miNom(),av:AVA.mio()},...bots(c.riv,[miNom()]).map(nom=>({nom,cpu:true}))]:c.loc.map(x=>({nom:x.nom,cpu:!!x.cpu,av:x.cpu?undefined:x.av}));
     M.marc=M.jug.map(()=>0);empieza()};
 }
 const IC={atras:'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -80,7 +81,7 @@ function abreSala(){esperando('Creando la sala…');M.modo='host';M.s=null;M.jug
 function unirse(cod){
   const va=()=>{M.modo='cliente';M.s=null;esperando('Entrando en la sala…');entraSala(cod,lee('nom','')||'Invitado',errRed)};
   if(lee('nom',''))return va();
-  dialogo('¿Cómo te llamas?','<input id="dn" maxlength="14" aria-label="Tu nombre">',[['Cancelar',null],['Entrar',()=>{guarda('nom',$('#dn').value.trim()||'Invitado');va()},'pri']]);
+  AVA.edita({nom:'',bot:'Entrar',fin:(a,n)=>{guarda('ava',a);guarda('nom',n||'Invitado');va()}});
 }
 let SALA=null; // última información de sala recibida por un invitado
 function verSala(){
@@ -91,7 +92,7 @@ function verSala(){
   pon(`<div class="barra"><button class="ic" id="atras" aria-label="Salir de la sala">${IC.atras}</button><h1>${g.nombre}</h1><button class="ic" id="ayuda">Reglas</button></div>
   <main class="prep"><div class="dib"><svg viewBox="0 0 160 110" aria-hidden="true">${ARTE[x.id]}</svg></div><div class="panel">
   <div class="codi"><span>Código de la sala</span><strong>${esc(x.cod)}</strong><button class="bt" id="copia">Copiar enlace</button></div>
-  <div class="op"><span>En la sala</span><ul class="gente">${x.gente.map((p,i)=>`<li><i style="background:${(g.colores?g.colores(g.max):COLORES)[i]||COLORES[i%6]}"></i>${esc(p.nom)}${i===x.yo?' (tú)':''}${i===0?' <small>anfitrión</small>':''}${i>=g.max?' <small>espectador</small>':''}</li>`).join('')}${rango(x.cpus).map(i=>`<li><i style="background:#6f7499"></i>${esc(x.bots?.[i]||'')} <small>CPU ${NIV[x.nivel].toLowerCase()}</small></li>`).join('')}</ul></div>
+  <div class="op"><span>En la sala</span><ul class="gente">${x.gente.map((p,i)=>`<li>${AVA.cara(p.av,p.nom,(g.colores?g.colores(g.max):COLORES)[i]||COLORES[i%6])}${esc(p.nom)}${i===x.yo?' (tú)':''}${i===0?' <small>anfitrión</small>':''}${i>=g.max?' <small>espectador</small>':''}</li>`).join('')}${rango(x.cpus).map(i=>`<li>${AVA.cara('',x.bots?.[i]||'','#6f7499')}${esc(x.bots?.[i]||'')} <small>CPU ${NIV[x.nivel].toLowerCase()}</small></li>`).join('')}</ul><button class="bt ch" data-ava>Cambiar mi avatar</button></div>
   ${h?`<div class="op"><span>Juego</span><select id="cj" aria-label="Juego">${Object.entries(JUEGOS).filter(([,v])=>!v.solitario).map(([k,v])=>`<option value="${k}" ${k===x.id?'selected':''}>${v.nombre}</option>`).join('')}</select></div>
   <div class="op"><span>Jugadores de la CPU</span>${sel('cp',tandas(0,g.max-Math.min(x.gente.length,g.max),x.cpus).map(i=>[i,i]),x.cpus)}</div>
   ${htmlOps(x.id,M.ops)}${x.cpus&&(!g.conNivel||g.conNivel(M.ops))?`<div class="op"><span>Nivel de la CPU</span>${sel('niv',NIV.map((t,i)=>[i,t]),M.nivel)}</div>`:''}
@@ -107,7 +108,7 @@ function verSala(){
   $('#ya').onclick=()=>{M.ini=0;sientaSala();empieza()};
 }
 function sientaSala(){const g=J(),antes=M.jug.map(j=>j.red||j.nom).join();
-  M.jug=[...RED.gente.filter(p=>!p.fuera).slice(0,g.max).map(p=>({nom:p.nom,red:p.id})),...botsSala().slice(0,M.cpus).map(nom=>({nom,cpu:true}))].slice(0,g.max);
+  M.jug=[...RED.gente.filter(p=>!p.fuera).slice(0,g.max).map(p=>({nom:p.nom,red:p.id,av:p.av})),...botsSala().slice(0,M.cpus).map(nom=>({nom,cpu:true}))].slice(0,g.max);
   if(antes!==M.jug.map(j=>j.red||j.nom).join()||M.marcId!==M.id)M.marc=M.jug.map(()=>0);M.marcId=M.id}
 function clienteRecibe(m){
   if(m.t==='sala'){if(!JUEGOS[m.id]||JUEGOS[m.id].solitario)return;SALA=m;const pr=JUEGOS[m.id].red;if(pr&&m.jugando){M.s=null;M.id=m.id;M.ops=m.ops}if(!location.search.includes(m.cod))history.replaceState(null,'','?sala='+encodeURIComponent(m.cod)); // así, al recargar, se vuelve a entrar
@@ -210,12 +211,12 @@ function pinta(fresco){
   if(!tapa&&yo>=0&&compartido())M.visto=yo;
   $('#jugs').classList.toggle('giro',yo===1&&!compartido());
   const muchos=M.jug.length>6,corre=$('#jugs>div')?.scrollLeft||0,baja=$('#jugs>div')?.scrollTop||0;$('#jugs').classList.toggle('muchos',muchos);
-  if(muchos)$('#jugs').innerHTML=`<p>Números que faltan</p><div>`+g.orden(s,yo).map(i=>{const j=M.jug[i];return `<div class="jr ${over&&over.g.includes(i)?'gana':''} ${!j.cpu&&(j.fuera||M.modo==='host'&&fuera(j))?'ido':''}" style="--c:${col[i]}"><i></i><b>${i===yo?'Tú':esc(j.nom)}</b><span>${g.info(s,i)}</span></div>`}).join('')+'</div>',$('#jugs>div').scrollTo(corre,baja);
-  else $('#jugs').innerHTML=M.jug.map((j,i)=>`<div class="jr ${t.includes(i)&&!g.directo?'act':''} ${over&&over.g.includes(i)?'gana':''}" style="--c:${col[i]}"><i></i><div><b>${esc(j.nom)}${i===yo&&!compartido()?' (tú)':''}</b><span>${[!j.cpu&&(j.fuera||(M.modo==='host'&&fuera(j)))?'Desconectado':'',g.info?g.info(s,i):'',j.cpu?'CPU':'',M.marc[i]?`${M.marc[i]} ${M.marc[i]===1?'victoria':'victorias'}`:''].filter(Boolean).join(' · ')}</span>${g.bajo?g.bajo(s,i):''}</div></div>`).join('');
+  if(muchos)$('#jugs').innerHTML=`<p>Números que faltan</p><div>`+g.orden(s,yo).map(i=>{const j=M.jug[i];return `<div class="jr ${over&&over.g.includes(i)?'gana':''} ${!j.cpu&&(j.fuera||M.modo==='host'&&fuera(j))?'ido':''}" style="--c:${col[i]}">${AVA.cara(j.av,j.nom)}<b>${i===yo?'Tú':esc(j.nom)}</b><span>${g.info(s,i)}</span></div>`}).join('')+'</div>',$('#jugs>div').scrollTo(corre,baja);
+  else $('#jugs').innerHTML=M.jug.map((j,i)=>`<div class="jr ${t.includes(i)&&!g.directo?'act':''} ${over&&over.g.includes(i)?'gana':''}" style="--c:${col[i]}">${AVA.cara(j.av,j.nom)}<div><b>${esc(j.nom)}${i===yo&&!compartido()?' (tú)':''}</b><span>${[!j.cpu&&(j.fuera||(M.modo==='host'&&fuera(j)))?'Desconectado':'',g.info?g.info(s,i):'',j.cpu?'CPU':'',M.marc[i]?`${M.marc[i]} ${M.marc[i]===1?'victoria':'victorias'}`:''].filter(Boolean).join(' · ')}</span>${g.bajo?g.bajo(s,i):''}</div></div>`).join('');
   /* mensaje: resultado, turno y última jugada */
   if(over){
     const w=over.g,yoG=w.includes(yo)&&!compartido(),tit=!w.length?'Empate':yoG?'¡Has ganado!':w.map(p=>esc(M.jug[p].nom)).join(' y ')+(w.length>1?' ganan':' gana');
-    $('#msg').innerHTML=`<div class="fin"><h2>${tit}</h2>${s.msg?`<p>${texto(s.msg)}</p>`:''}<div class="fila">${M.modo==='cliente'?'<p>Esperando a que el anfitrión empiece otra…</p>':`<button class="bt pri" id="rev">Jugar otra vez</button><button class="bt" id="otro">${M.modo==='host'?'Volver a la sala':'Cambiar de juego'}</button>`}</div></div>`;
+    $('#msg').innerHTML=`<div class="fin">${w.length&&w.length<5?`<div class="avs">${w.map(p=>AVA.cara(M.jug[p].av,M.jug[p].nom,col[p])).join('')}</div>`:''}<h2>${tit}</h2>${s.msg?`<p>${texto(s.msg)}</p>`:''}<div class="fila">${M.modo==='cliente'?'<p>Esperando a que el anfitrión empiece otra…</p>':`<button class="bt pri" id="rev">Jugar otra vez</button><button class="bt" id="otro">${M.modo==='host'?'Volver a la sala':'Cambiar de juego'}</button>`}</div></div>`;
     if($('#rev'))$('#rev').onclick=()=>{if(M.modo==='host'){sientaSala();if(M.jug.length<g.min){M.s=null;salaCambia();verSala();return avisa('Falta gente para otra partida.')}}empieza()};
     if($('#otro'))$('#otro').onclick=()=>{M.s=null;if(M.modo==='host'){RED.gente=RED.gente.filter(x=>!x.fuera);salaCambia();verSala()}else inicio()};
   }else $('#msg').innerHTML=`<p class="tu">${g.lema?g.lema(s):rit&&mov===yo&&!compartido()?'<b>Tu turno</b>':puede?(compartido()?`Turno de <b>${esc(M.jug[yo].nom)}</b>`:'<b>Tu turno</b>'):t.length?`Turno de <b>${t.map(p=>esc(M.jug[p].nom)).join(' y ')}</b>`:''}</p><p>${texto(s.msg)||(yo<0&&M.modo==='cliente'?'Estás viendo la partida':'')}</p>${g.pie&&!tapa?g.pie(s,yo,{...M.u,puede}):''}`;
@@ -225,7 +226,7 @@ function pinta(fresco){
   const viejo={},vf={};mesa.querySelectorAll('.tk').forEach(e=>viejo[e.dataset.k]=[+e.dataset.x,+e.dataset.y]);mesa.querySelectorAll('[data-f]').forEach(e=>vf[e.dataset.f]=e.getBoundingClientRect());
   const foco=document.activeElement&&mesa.contains(document.activeElement)?[document.activeElement.id,document.activeElement.dataset.m,document.activeElement.dataset.u,document.activeElement.value]:null;
   const nuevoDado=!!(rit&&rit.tira);
-  Object.assign(M.u,{gente:compartido()?rango(M.jug.length).filter(i=>!M.jug[i].cpu):null,nom:M.jug.map(j=>esc(j.nom)),col,puede,mueve:mov,giro:yo===1&&!compartido(),ancho:innerWidth,nuevoDado,queda:g.prisa&&g.prisa(s)!=null?plazo(s,durFx())-PRISA:0});
+  Object.assign(M.u,{gente:compartido()?rango(M.jug.length).filter(i=>!M.jug[i].cpu):null,nom:M.jug.map(j=>esc(j.nom)),ava:M.jug.map(j=>AVA.cara(j.av,j.nom)),col,puede,mueve:mov,giro:yo===1&&!compartido(),ancho:innerWidth,nuevoDado,queda:g.prisa&&g.prisa(s)!=null?plazo(s,durFx())-PRISA:0});
   if(g.vivo)g.vivo(mesa,s,yo,M.u,false);else{mesa.className=fresco?'fresco':'';mesa.innerHTML=g.pinta(s,yo,M.u)}
   if(foco){const e=foco[0]?document.getElementById(foco[0]):[...mesa.querySelectorAll('[data-m],[data-u]')].find(x=>x.dataset.m===foco[1]&&x.dataset.u===foco[2]);if(e){if(foco[0]&&e.value!==undefined&&!fresco)e.value=foco[3];e.focus({preventScroll:true})}}
   if(fresco&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
@@ -269,7 +270,7 @@ const deja=e=>{const l=lleva;if(!l||e.pointerId!==l.id)return;lleva=null;if(!l.n
   else vuelve();
   setTimeout(vuelve,900)};
 addEventListener('pointerup',deja);addEventListener('pointercancel',deja);
-app.addEventListener('click',e=>{if(!saltaClic)pulsa(e.detail&&!e.target.closest('[data-m],[data-u]')?{target:document.elementFromPoint(e.clientX,e.clientY)||e.target}:e)}); // si la mesa se redibuja justo al pulsar, cuenta lo que hay debajo
+app.addEventListener('click',e=>{if(e.target.closest('[data-ava]'))return AVA.pulsa();if(!saltaClic)pulsa(e.detail&&!e.target.closest('[data-m],[data-u]')?{target:document.elementFromPoint(e.clientX,e.clientY)||e.target}:e)}); // si la mesa se redibuja justo al pulsar, cuenta lo que hay debajo
 addEventListener('keydown',e=>{
   if(M.pant!=='mesa'||dlg.open||e.ctrlKey||e.metaKey||e.altKey)return;
   if(J().teclaVivo&&!(e.target.closest('button')&&!e.target.closest('.gr')&&e.key===' '))J().teclaVivo(e);

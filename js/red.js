@@ -34,7 +34,7 @@ function redFuera(){
 /* La sala se abre a la vez por las dos vías: vale con que funcione una */
 /* pre: {cod, gente} si se sigue con una sala cuyo anfitrión se ha ido */
 async function creaSala(nom,alAbrir,alFallar,pre){
-  RED.rol='host';const cod=RED.cod=pre?pre.cod:codigo();RED.con={};RED.host=null;RED.gente=pre?pre.gente:[{id:'host',nom:limpiaNom(nom),n:1}];RED.gente[0].tok=miTok();RED.sig=Math.max(...RED.gente.map(g=>g.n))+1;luz();
+  RED.rol='host';const cod=RED.cod=pre?pre.cod:codigo();RED.con={};RED.host=null;RED.gente=pre?pre.gente:[{id:'host',nom:limpiaNom(nom),n:1}];RED.gente[0].tok=miTok();RED.gente[0].av=AVA.mio();RED.sig=Math.max(...RED.gente.map(g=>g.n))+1;luz();
   const mia=()=>RED.rol==='host'&&RED.cod===cod;let abierta=false;
   const lista=()=>{if(mia()&&!abierta){abierta=true;clearTimeout(lim);alAbrir()}};
   const lim=setTimeout(()=>{if(mia()&&!abierta){redFuera();alFallar('No se ha podido crear la sala. Comprueba tu conexión a internet e inténtalo de nuevo.')}},25000);
@@ -68,17 +68,18 @@ async function creaSala(nom,alAbrir,alFallar,pre){
 function hostRecibe(c,m){
   if(RED.rol!=='host')return;
   if(m.t==='hola'){
-    const tok=String(m.tok||'').slice(0,40),pr=propio();let g=tok&&RED.gente.find(x=>x.id!=='host'&&(x.tok===tok||!x.tok&&x.h===huella(tok)));if(g)g.tok=tok;
+    const tok=String(m.tok||'').slice(0,40),pr=propio();let g=tok&&RED.gente.find(x=>x.id!=='host'&&(x.tok===tok||!x.tok&&x.h===huella(tok)));if(g){g.tok=tok;if(AVA.vale(m.av))g.av=m.av}
     if(g&&g.id===c.peer&&!g.fuera){salaCambia();if(M.s)enviaEstado(c.peer);return}
     if(g){const viejo=RED.con[g.id];if(viejo&&viejo!==c){delete RED.con[g.id];try{viejo.close()}catch(e){}}
       const antes=g.id;g.id=c.peer;g.fuera=false;M.jug.forEach(j=>{if(j.red===antes)j.red=c.peer});avisa(g.nom+' ha vuelto')}
     else{if(RED.gente.filter(x=>!x.fuera).length>=(pr?pr.max:Math.max(12,JUEGOS[M.id]?.max||0))){manda(c,{t:'error',x:'La sala está llena.'});return}
       let nom=limpiaNom(m.nom),b=nom,k=2;while(RED.gente.some(x=>x.nom===nom))nom=b.slice(0,11)+' '+k++;
-      RED.gente.push(g={id:c.peer,tok,nom,n:RED.sig++});avisa(nom+' ha entrado en la sala')}
+      RED.gente.push(g={id:c.peer,tok,nom,n:RED.sig++,av:AVA.vale(m.av)?m.av:undefined});avisa(nom+' ha entrado en la sala')}
     salaCambia();if(pr)pr.entra(g);if(M.s)cambio(true);return}
   if(m.t==='gb'||m.t==='gp'){const g=RED.gente.find(x=>x.id===c.peer);if(g&&propio())propio().dato(g,m);return}
   if(m.t==='act'){const p=M.jug.findIndex(j=>j.red===c.peer);if(p<0||!M.s||!juega(p,m.m))enviaEstado(c.peer);return}
   if(m.t==='rt'){const p=M.jug.findIndex(j=>j.red===c.peer);if(p>=0&&M.s&&J().rt)J().rt(p,m.d);return}
+  if(m.t==='av'){const g=RED.gente.find(x=>x.id===c.peer);if(g&&AVA.vale(m.av)){g.av=m.av;salaCambia()}return}
   if(m.t==='adios')hostPierde(c,true);
 }
 function hostPierde(c,adrede){
@@ -91,16 +92,18 @@ function hostPierde(c,adrede){
   salaCambia();if(M.s)cambio(true);
 }
 const fuera=j=>!!j.red&&j.red!=='host'&&!RED.con[j.red];
+/* Avatar nuevo estando en una sala */
+function avaCambia(av){if(RED.rol==='host'){RED.gente[0].av=av;salaCambia()}else manda(RED.host,{t:'av',av})}
 /* Cambios en la sala: el anfitrión redibuja y avisa a todos */
 function salaCambia(){
   if(RED.rol!=='host')return;
-  const x={t:'sala',cod:RED.cod,gente:RED.gente.map(g=>({nom:g.nom,fuera:g.fuera,i:g.n,h:propio()?huella(g.tok):undefined})),id:M.id,ops:M.ops,nivel:M.nivel,cpus:M.cpus,bots:propio()?undefined:botsSala().slice(0,M.cpus),jugando:!!M.s||!!propio()&&propio().activa()};
+  const x={t:'sala',cod:RED.cod,gente:RED.gente.map(g=>({nom:g.nom,av:g.av,fuera:g.fuera,i:g.n,h:propio()?huella(g.tok):undefined})),id:M.id,ops:M.ops,nivel:M.nivel,cpus:M.cpus,bots:propio()?undefined:botsSala().slice(0,M.cpus),jugando:!!M.s||!!propio()&&propio().activa()};
   for(const c of Object.values(RED.con))manda(c,{...x,yo:RED.gente.findIndex(g=>g.id===c.peer)});
   if(M.pant==='sala')verSala();
 }
 function enviaEstado(solo){
   if(RED.rol!=='host'||!M.s)return;const g=JUEGOS[M.id];
-  const jug=M.jug.map(j=>({nom:j.nom,cpu:j.cpu,fuera:fuera(j)}));
+  const jug=M.jug.map(j=>({nom:j.nom,av:j.av,cpu:j.cpu,fuera:fuera(j)}));
   for(const c of Object.values(RED.con)){if(solo&&c.peer!==solo)continue;
     const yo=M.jug.findIndex(j=>j.red===c.peer),s=copia(M.s);
     manda(c,{t:'estado',id:M.id,s:g.vista?g.vista(s,yo):s,yo,jug,marc:M.marc,n:M.num})}
@@ -124,13 +127,13 @@ async function entraSala(cod,nom,alFallar){
     if(dentro&&propio()&&(m.t==='muda'||m.t==='cerrada')){suelta();return propio().relevo(m,cod,nom,alFallar)}
     if(m.t==='gb'||m.t==='gp'){if(propio())propio().deHost(m);return}
     if(m.t==='error'||m.t==='cerrada'){suelta();redFuera();return alFallar(m.t==='error'?String(m.x):'El anfitrión ha cerrado la sala.')}
-    if(m.t==='quien')return manda(RED.host,{t:'hola',nom,tok:RED.tok});
+    if(m.t==='quien')return manda(RED.host,{t:'hola',nom,tok:RED.tok,av:AVA.mio()});
     if(m.t==='rt'){if(M.s&&M.pant==='mesa'&&J().rt)J().rt(-1,m.d);return}
     if(m.t==='sala'||m.t==='estado'){dentro=true;RED.intento=0;RED.hereda=null;clienteRecibe(m)}};
   /* gana la primera vía que responde */
-  const elegida=c=>{if(!mia()||RED.host)return false;RED.host=c;RED.ultimo=Date.now();manda(c,{t:'hola',nom,tok:RED.tok});let tic=Date.now();
+  const elegida=c=>{if(!mia()||RED.host)return false;RED.host=c;RED.ultimo=Date.now();manda(c,{t:'hola',nom,tok:RED.tok,av:AVA.mio()});let tic=Date.now();
     RED.lat=setInterval(()=>{const ya=Date.now();if(ya-tic>LATIDO*2.5)RED.ultimo=ya;tic=ya;
-      if(ya-RED.ultimo>MUERTO+3000)return cae('El anfitrión no responde.');manda(c,{t:'ping'});if(!dentro)manda(c,{t:'hola',nom,tok:RED.tok})},LATIDO);return true},cierraRel=()=>{if(rel)rel.cierra()};
+      if(ya-RED.ultimo>MUERTO+3000)return cae('El anfitrión no responde.');manda(c,{t:'ping'});if(!dentro)manda(c,{t:'hola',nom,tok:RED.tok,av:AVA.mio()})},LATIDO);return true},cierraRel=()=>{if(rel)rel.cierra()};
   const directa=async()=>{try{await cargaPeer()}catch(e){return}if(!mia())return;
     peer=RED.peer=new Peer(ICE);let prueba=null;
     const llama=()=>{if(!mia()||RED.host||peer.destroyed||peer.disconnected)return;const c=peer.connect(PREF+cod,{reliable:true,serialization:'json'});if(!c)return;if(prueba)try{prueba.close()}catch(e){}prueba=c;

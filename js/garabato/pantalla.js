@@ -3,7 +3,7 @@
 const GB=(()=>{
   const C16=['#00e5ff','#ff2bd6','#ffb61f','#2ee89a','#9d6bff','#ff6a3d','#2f8bff','#ff3b5c','#b8f03c','#ff9ad5','#12c9c0','#d8a26a','#c9d1ff','#e6e04a','#b04bd8','#7fd0a0'],RX=['😂','❤️','👏','😮','🤣','🔥','💀'],RXN=['Risa','Me encanta','Aplauso','Sorpresa','Me parto','Increíble','Desastre'];
   let MOT=null,reloj=null,V=null,dibs={},L=null,desf=0,mejor=1e9,tHora=0,chat=[],partes={},np=0,mudoPrev=0,para=[],legado=null,faltaT=0,dichos='',mostrarJ=false,ruleta=0;
-  const cj=p=>C16[(p-1)%16],host=()=>RED.rol==='host',ahora=()=>Date.now()+(host()?0:desf),jug=p=>V&&V.jug.find(j=>j.i===p),nom=p=>esc((jug(p)||{n:'?'}).n),noms=l=>l.map(nom).join(l.length>2?', ':' y ');
+  const cj=p=>C16[(p-1)%16],host=()=>RED.rol==='host',ahora=()=>Date.now()+(host()?0:desf),jug=p=>V&&V.jug.find(j=>j.i===p),nom=p=>esc((jug(p)||{n:'?'}).n),AV={},ava=p=>{const g=(host()?RED.gente:SALA&&SALA.gente||[]).find(g=>(host()?g.n:g.i)===p);if(g&&g.av)AV[p]=g.av;return AVA.cara(AV[p],(jug(p)||{n:g?g.nom:'?'}).n)},noms=l=>l.map(nom).join(l.length>2?', ':' y ');
   const S={bien:[[660,0,.08],[880,.07,.08],[1175,.14,.16]],ac:[[520,0,.06],[660,.06,.08]],casi:[[440,0,.07],[415,.08,.1]],tic:[[880,0,.03]],fin:[[392,0,.1],[330,.1,.16]],pal:[[600,0,.05],[760,.05,.07]],voto:[[500,0,.06]],entra:[[440,0,.06],[587,.07,.1]],ya:[[523,0,.08],[784,.09,.16]],rul:[[1000,0,.015]]};
   const COMP=m=>['adivina','caos','relampago','duelo','memoria'].includes(m);
 
@@ -44,7 +44,7 @@ const GB=(()=>{
   let propias=[],mas=false;
   function elige_(){ // desde la portada: nombre y crear sala o entrar
     M.id='garabato';pon(`<div class="barra"><button class="ic" id="atras" aria-label="Volver">${IC.atras}</button><h1>Garabato</h1><button class="ic" id="ayuda">Reglas</button></div>
-    <main class="prep"><div class="dib"><svg viewBox="0 0 160 110" aria-hidden="true">${ARTE.garabato}</svg></div><div class="panel gb-pre"><label class="op" for="nom"><span>Tu nombre</span><input id="nom" maxlength="14" value="${esc(lee('nom',''))}" placeholder="Jugador 1"></label>
+    <main class="prep"><div class="dib"><svg viewBox="0 0 160 110" aria-hidden="true">${ARTE.garabato}</svg></div><div class="panel gb-pre"><div class="op"><span>Tu nombre y avatar</span><div class="yo">${AVA.boton()}<input id="nom" maxlength="14" value="${esc(lee('nom',''))}" placeholder="Jugador 1" aria-label="Tu nombre"></div></div>
     <button class="bt pri gr" id="ya">Crear sala</button><form class="op" id="gb-un"><span>¿Ya tienes un código?</span><div><input maxlength="5" placeholder="ABCDE" aria-label="Código de sala" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="bt">Entrar</button></div></form></div></main>`,'prep');
     $('#atras').onclick=inicio;$('#ayuda').onclick=()=>reglas('garabato');$('#nom').oninput=e=>guarda('nom',e.target.value.trim());
     $('#ya').onclick=()=>{Object.assign(M,{id:'garabato',ops:{...GBCFG,...lee('gb-cfg',{})},cpus:0,nivel:1});if(!GBMODOS[M.ops.modo])M.ops.modo='adivina';if(M.ops.modo!=='todos'&&M.ops.t<0)M.ops.t=0;abreSala()};$('#gb-un').onsubmit=e=>{e.preventDefault();unirse(e.target.querySelector('input').value)}}
@@ -63,7 +63,7 @@ const GB=(()=>{
       $('#atras').onclick=()=>salir();$('#ayuda').onclick=()=>reglas('garabato');sonido();pizarra()}
     if(h)enlace();const m=c.modo,adi=['adivina','caos','relampago'].includes(m);
     $('#gb-pan').innerHTML=`<div class="codi"><span>Código de la sala</span><strong>${esc(x.cod)}</strong><button class="bt" data-q="copia">Copiar enlace</button></div>
-      <ul class="gb-gen">${g.map(p=>`<li style="--c:${cj(p.i)}" title="${x.gente[0]===p?'Anfitrión':''}"><i></i>${esc(p.nom)}${p.i===x.gente[x.yo]?.i?' (tú)':''}${x.gente[0]===p?`<svg viewBox="-22 -20 44 36" aria-label="Anfitrión">${CORONA}</svg>`:''}</li>`).join('')}</ul>
+      <ul class="gb-gen">${g.map(p=>`<li style="--c:${cj(p.i)}" title="${x.gente[0]===p?'Anfitrión':''}" ${p.i===x.gente[x.yo]?.i?'data-ava class="mio" role="button" tabindex="0" aria-label="Personalizar avatar"':''}>${AVA.cara(p.av,p.nom)}${esc(p.nom)}${p.i===x.gente[x.yo]?.i?' (tú)':''}${x.gente[0]===p?`<svg viewBox="-22 -20 44 36" aria-label="Anfitrión">${CORONA}</svg>`:''}</li>`).join('')}</ul>
       <div class="gb-mod">${Object.entries(GBMODOS).map(([k,v])=>`<button data-q="cfg" data-k="modo" data-v="${esc(JSON.stringify(k))}" aria-pressed="${k===m}" ${h?'':'disabled'}>${GBI[k]}<b>${v.n}</b></button>`).join('')}</div><p class="gb-des">${GBMODOS[m].t}</p>
       <div class="op"><span>Duración</span>${seg('dur',[[0,'Rápida'],[1,'Normal'],[2,'Larga']],c.t<0?-1:c.dur,h)}</div>
       ${adi||m==='duelo'?`<div class="op"><span>Palabras</span>${seg('dif',[[0,'Fáciles'],[1,'Normales'],[2,'Difíciles'],[3,'Mezcla']],c.dif,h)}</div>`:m==='memoria'?`<div class="op"><span>Dificultad</span>${seg('dif',[[0,'Fácil'],[1,'Normal'],[2,'Difícil']],Math.min(2,c.dif),h)}</div>`:''}
@@ -96,7 +96,7 @@ const GB=(()=>{
   const lado=(ch)=>`<aside class="gb-lat"><ul class="gb-jug" id="gb-jug"></ul>${ch?'<div class="gb-chat" id="gb-chat" aria-live="polite"></div>':''}${RXB()}</aside>`,RXB=()=>`<div class="gb-rxb">${RX.map((e,i)=>`<button data-q="rx" data-v="${i}" aria-label="${RXN[i]}">${e}</button>`).join('')}</div>`;
   const LZ='<div class="gb-lz"><div class="gb-marco" id="gb-lz"></div></div>',INF='<div class="gb-inf" id="gb-inf"></div>';
   function gente(){const e=$('#gb-jug');if(!e)return;const x=V.x,pts=COMP(V.cfg.modo),l=[...V.jug].filter(j=>!j.f||j.pts||j.dt).sort((a,b)=>pts?b.pts-a.pts:0),ok=x.ac||x.ok||[];
-    e.innerHTML=l.map((j,i)=>`<li style="--c:${cj(j.i)}" class="${j.i===x.d?'dib':''} ${ok.includes(j.i)?'ok':''} ${j.f?'fu':''}"><i></i><b>${esc(j.n)}${j.i===V.yo?' (tú)':''}</b>${j.f?'<span>Desconectado</span>':j.i===x.d?GBI.l:ok.includes(j.i)?GBI.ok:''}${V.cfg.modo==='relampago'&&j.ra>1?`<em>x${[1,1,1.2,1.4,1.6,2][Math.min(5,j.ra)].toString().replace('.',',')}</em>`:''}${pts?`<strong>${j.pts}</strong>`:''}</li>`).join('');e.classList.toggle('ver',mostrarJ)}
+    e.innerHTML=l.map((j,i)=>`<li style="--c:${cj(j.i)}" class="${j.i===x.d?'dib':''} ${ok.includes(j.i)?'ok':''} ${j.f?'fu':''}">${ava(j.i)}<b>${esc(j.n)}${j.i===V.yo?' (tú)':''}</b>${j.f?'<span>Desconectado</span>':j.i===x.d?GBI.l:ok.includes(j.i)?GBI.ok:''}${V.cfg.modo==='relampago'&&j.ra>1?`<em>x${[1,1,1.2,1.4,1.6,2][Math.min(5,j.ra)].toString().replace('.',',')}</em>`:''}${pts?`<strong>${j.pts}</strong>`:''}</li>`).join('');e.classList.toggle('ver',mostrarJ)}
   const huecos=m=>{let r='<span class="gb-hue"><span>';for(const c of m)r+=c===' '?'</span><span>':`<i>${c||''}</i>`;const n=m.filter(c=>c!==' ').length;return r+`</span><small>${n}</small></span>`};
   function info(){const e=$('#gb-inf');if(!e)return;const x=V.x,m=V.cfg.modo,mo=x.mod!==undefined?`<em class="gb-mo">${GBMOD[x.mod].n}</em>`:'';let t='';
     if(V.f==='dibuja')t=(x.d===V.yo?`<b>${esc(GBP.may(x.w))}</b>`:x.w?`<b class="bien">${esc(GBP.may(x.w))}</b>`:huecos(x.mas))+mo+(x.d===V.yo?'<span id="gb-ex"></span>':'');
@@ -167,7 +167,7 @@ const GB=(()=>{
   function final(v){
     const x=v.x,l=orden(v),mx=l.length?l[0].pts:0,g=l.filter(j=>j.pts===mx),duo=v.cfg.modo==='duelo'&&v.ret!==undefined&&!x.comp,tit=x.comp&&mx?g.length>1?g.some(j=>j.i===v.yo)&&g.length<3?'¡Empate!':'Empate':g[0].i===v.yo?'¡Has ganado!':`Gana ${esc(g[0].n)}`:duo?`${v.ret} de ${v.ro} retos conseguidos`:'¡Qué obras de arte!';
     const pu=j=>l.filter(o=>o.pts>j.pts).length+1,exp=x.exp||[],gal=(x.gal||[]).filter(q=>dibs[q.d]),items=exp.length?exp.map((e,i)=>{const s=[...e.p].reverse().find(s=>s.d);return s?`<button data-q="verx" data-v="${i}"><canvas data-d="${s.d}"></canvas><span>${e.t==='cad'?esc(e.p[0].w||'Cadena'):'A medias'}</span></button>`:''}):gal.map((q,i)=>`<button data-q="verd" data-v="${i}"><canvas data-d="${q.d}"></canvas><span>${esc(GBP.may(q.t))}</span></button>`);
-    return `<div class="gb-fin"><section class="gb-fi1"><h2>${tit}</h2>${x.comp?`<div class="gb-pod">${[1,0,2].map(i=>l[i]&&l[i].pts?`<div class="p${pu(l[i])}" style="--c:${cj(l[i].i)}"><b>${esc(l[i].n)}</b><span>${l[i].pts}</span><i>${pu(l[i])}</i></div>`:'').join('')}</div>${l.length>3?`<ol class="gb-cla">${l.slice(3).map(j=>`<li style="--c:${cj(j.i)}"><em>${pu(j)}</em><i></i><b>${esc(j.n)}</b><strong>${j.pts}</strong></li>`).join('')}</ol>`:''}`:''}
+    return `<div class="gb-fin"><section class="gb-fi1"><h2>${tit}</h2>${x.comp?`<div class="gb-pod">${[1,0,2].map(i=>l[i]&&l[i].pts?`<div class="p${pu(l[i])}" style="--c:${cj(l[i].i)}">${ava(l[i].i)}<b>${esc(l[i].n)}</b><span>${l[i].pts}</span><i>${pu(l[i])}</i></div>`:'').join('')}</div>${l.length>3?`<ol class="gb-cla">${l.slice(3).map(j=>`<li style="--c:${cj(j.i)}"><em>${pu(j)}</em>${ava(j.i)}<b>${esc(j.n)}</b><strong>${j.pts}</strong></li>`).join('')}</ol>`:''}`:''}
       ${x.prem.length?`<ul class="gb-pre">${x.prem.map(p=>`<li><b>${p.n}</b><span>${p.p.map(q=>`<em style="color:${cj(q)}">${nom(q)}</em>`).join(' y ')}</span><small>${esc(p.t)}</small></li>`).join('')}</ul>`:''}</section>
       ${items.length?`<section class="gb-fi2"><div class="gb-obr" style="--n:${items.length<2?1:items.length<5?2:3}">${items.join('')}</div></section>`:''}
       <div class="fila gb-fib">${jefe()?`<button class="bt pri" data-q="rev">Revancha</button><button class="bt" data-q="sala">Cambiar modo</button>`:'<p class="nota">El anfitrión puede empezar otra.</p>'}<button class="bt" data-q="menu">Salir</button></div></div>`}
@@ -222,7 +222,7 @@ const GB=(()=>{
     if(m&&m.a===yo&&legado){avisa('Ahora eres el anfitrión');return setTimeout(()=>asciende(cod,nombre,falla),500)}
     avisa(m?'Cambiando de anfitrión…':'Conexión perdida. Reconectando…');RED.hereda={ms:(m?m.a?16000:3000:11000)+r*14000};setTimeout(()=>{if(RED.rol==='cliente')entraSala(cod,nombre,falla)},m&&m.a?1500:600)}
   function asciende(cod,nombre,falla){
-    const yo=miId(),s=SALA,v=V,c=legado,d=dibs;RED.hereda=null;const gente=s.gente.filter(g=>g.i!==yo).map((g,k)=>({id:'?'+k,nom:g.nom,n:g.i,h:g.h,fuera:true}));
+    const yo=miId(),s=SALA,v=V,c=legado,d=dibs;RED.hereda=null;const gente=s.gente.filter(g=>g.i!==yo).map((g,k)=>({id:'?'+k,nom:g.nom,av:g.av,n:g.i,h:g.h,fuera:true}));
     fuera();M.modo='host';M.id='garabato';M.s=null;M.ops=s.ops;MOT=GBMOTOR(env);
     const pone=()=>{if(c)MOT.pon(c,yo);else{if(d[0])MOT.R.piz.o=d[0].o.map(o=>({i:o.i,a:o.a,c:o.c,g:o.g,p:o.p,r:o.r,x:o.x}));if(v&&s.jugando){if(v.f==='final')MOT.R.G=null;else MOT.retoma(v,yo)}}};
     creaSala(nombre,()=>{setTimeout(()=>{if(host()&&!MOT.R.G)RED.gente=RED.gente.filter(g=>!g.fuera),salaCambia()},45000);avisa('Ahora eres el anfitrión')},falla,{cod,gente:[{id:'host',nom:(s.gente.find(g=>g.i===yo)||{}).nom||nombre,n:yo},...gente]});
