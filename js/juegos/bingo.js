@@ -23,7 +23,15 @@ function voz(s,u){
   const n=s.bol[s.bol.length-1],t=s.ver?(s.ver.q==='bingo'?'¡Bingo!':'¡Línea!'):s.over?'':!n?'Empezamos':n>9&&s.vel<2?`${n}. ${String(n).split('').join(', ')}`:String(n);if(!t)return;
   try{speechSynthesis.cancel();const d=new SpeechSynthesisUtterance(t);d.lang='es-ES';const v=speechSynthesis.getVoices();d.voice=v.find(x=>x.lang==='es-ES')||v.find(x=>x.lang.startsWith('es'))||null;d.rate=1.05;speechSynthesis.speak(d)}catch(e){}
 }
-JUEGOS.bingo={nombre:'Bingo',min:2,max:6,siempre:true,
+/* Con más de MUCHOS jugadores cada pantalla recibe solo sus cartones y, de los demás, cuántos números les faltan */
+const MUCHOS=6,faltan=(s,p)=>s.fal?s.fal[p]:15-nums(mejor(s,p)).filter(n=>s.bol.includes(n)).length;
+JUEGOS.bingo={nombre:'Bingo',min:2,max:30,maxLocal:6,siempre:true,
+  colores:n=>rango(n).map(i=>COLORES[i]||`hsl(${(i*47+20)%360} 85% ${i%2?72:62}%)`),
+  vista(s,p){
+    if(s.n<=MUCHOS)return s;const fal=rango(s.n).map(i=>faltan(s,i)),cerca=rango(s.n).sort((a,b)=>fal[a]-fal[b]),deja=[...(p>=0?[p]:cerca.slice(0,2)),...(s.over?s.over.g:[])];
+    s.fal=fal;s.car=s.car.map((c,i)=>deja.includes(i)?c:[]);return s},
+  /* lista compacta: primero quien mira y después los que están más cerca */
+  orden:(s,yo)=>rango(s.n).sort((a,b)=>(b===yo)-(a===yo)||faltan(s,a)-faltan(s,b)||a-b),
   ops:[{k:'man',t:'Marcar los números',v:[[1,'A mano'],[0,'Automático']],d:1},{k:'car',t:'Cartones por jugador',v:[[1,1],[2,2],[3,3]],d:1},{k:'linea',t:'Se juega',v:[[1,'Línea y bingo'],[0,'Solo bingo']],d:1},{k:'vel',t:'Ritmo de las bolas',v:[[0,'Tranquilo'],[1,'Normal'],[2,'Rápido']],d:1}],
   conNivel:o=>!!o.man,
   reglas:['Hay 90 bolas. Cada cartón tiene 15 números, repartidos en 3 filas de 5.','Van saliendo bolas al azar. Marca los números de tus cartones que hayan salido.','<b>Línea:</b> la canta quien complete antes una fila. Solo hay una línea por partida.','<b>Bingo:</b> gana la partida quien complete antes un cartón entero.','<b>Cantar:</b> si marcas a mano, tienes que pulsar Línea o Bingo. Si se te pasa un número, puedes marcarlo más tarde, pero otro puede cantar antes que tú.','<b>Varios a la vez:</b> mientras se comprueba un cartón, quien también lo tenga puede cantar y comparte el premio.','<b>Automático:</b> los números se marcan y se cantan solos.'],
@@ -35,7 +43,7 @@ JUEGOS.bingo={nombre:'Bingo',min:2,max:6,siempre:true,
   /* nv(p): nivel de la CPU que lleva ese asiento, o -1 si lo lleva una persona */
   tic(s,nv=()=>1){
     s.k++;s.auto=0;const cpus=(q,k=1)=>rango(s.n).filter(p=>nv(p)>=0&&Math.random()<ACIERTA[nv(p)]*k&&tiene(s,p,q)&&!(s.ver&&s.ver.p.includes(p)));
-    if(s.ver){const v=s.ver;if(s.man)v.p.push(...cpus(v.q));v.p.sort();s.ver=null;s.fase='espera';
+    if(s.ver){const v=s.ver;if(s.man)v.p.push(...cpus(v.q));v.p.sort((a,b)=>a-b);s.ver=null;s.fase='espera';
       if(v.q==='bingo'){s.over={g:v.p};s.msg=`Bingo en la bola ${s.bol.length}`;return}
       s.lin=v.p;s.msg=`Línea de ${lista(v.p)}`;s.auto=1500;return}
     if(s.fase==='bola'){s.fase='espera';for(const q of s.linea&&!s.lin?['bingo','linea']:['bingo']){const c=cpus(q);if(c.length)return canta(s,q,c)}
@@ -48,14 +56,14 @@ JUEGOS.bingo={nombre:'Bingo',min:2,max:6,siempre:true,
   ia:(s,p)=>({q:pide(s,p),p}),
   lema:s=>s.ver?`${s.ver.p.map(p=>`<b>${esc(M.jug[p].nom)}</b>`).join(' y ')} ${s.ver.p.length>1?'cantan':'canta'} ${s.ver.q==='bingo'?'bingo':'línea'}`:s.linea&&!s.lin?'Se juega la <b>línea</b>':'Se juega el <b>bingo</b>',
   son:s=>s.ver?'premio':s.man&&s.fase==='espera'?'':'bola',
-  info:(s,p)=>{const f=15-nums(mejor(s,p)).filter(n=>s.bol.includes(n)).length;return [f?`${f===1?'Falta':'Faltan'} ${f}`:'Cartón completo',s.lin&&s.lin.includes(p)?'Línea':''].filter(Boolean).join(' · ')},
-  bajo:(s,p)=>`<div class="bmini">${mejor(s,p).map(n=>`<u class="${!n?'':s.bol.includes(n)?'si':'no'}"></u>`).join('')}</div>`,
+  info:(s,p)=>{const f=faltan(s,p);if(s.n>MUCHOS)return String(f);return [f?`${f===1?'Falta':'Faltan'} ${f}`:'Cartón completo',s.lin&&s.lin.includes(p)?'Línea':''].filter(Boolean).join(' · ')},
+  bajo:(s,p)=>s.n>MUCHOS?'':`<div class="bmini">${mejor(s,p).map(n=>`<u class="${!n?'':s.bol.includes(n)?'si':'no'}"></u>`).join('')}</div>`,
   ui(u,v,s){const [p,k,n]=v,id=`${p}.${k}.${n}`,i=u.cam.indexOf(id);if(i>=0)u.cam.splice(i,1);else if(!s.bol.includes(n))return void avisa(`El ${n} todavía no ha salido`);else{u.cam.push(id);suena('luz')}},
   pinta(s,yo,u){
-    const mios=u.gente||(yo>=0?[yo]:rango(s.n)),over=!!s.over,ven=over?[...mios,...s.over.g.filter(p=>!mios.includes(p))]:mios,sale=n=>s.bol.includes(n),jug=s.man&&!over&&yo>=0;
+    const mios=u.gente||(yo>=0?[yo]:rango(s.n).filter(p=>s.car[p].length)),over=!!s.over,ven=over?[...mios,...s.over.g.filter(p=>!mios.includes(p))]:mios,sale=n=>s.bol.includes(n),jug=s.man&&!over&&yo>=0;
     if(!u.cam)u.cam=mios.flatMap(p=>s.car[p].flatMap((c,k)=>nums(c).filter(n=>s.bol.slice(0,-1).includes(n)).map(n=>`${p}.${k}.${n}`)));
     voz(s,u);
-    const ult=s.bol[s.bol.length-1],total=ven.length*s.car[0].length,gc=ven.length===1||total<3?1:2,filas=Math.ceil(ven.length/gc)*s.car[0].length;
+    const ult=s.bol[s.bol.length-1],porj=s.car[ven[0]].length,total=ven.length*porj,gc=ven.length===1||total<3?1:2,filas=Math.ceil(ven.length/gc)*porj;
     const grupo=p=>{
       const tapa=(k,n)=>jug?u.cam.includes(`${p}.${k}.${n}`):sale(n),listo=q=>s.car[p].some((c,k)=>cumple(c,q,n=>tapa(k,n)));
       const bot=(q,t,no)=>`<button class="bt gr ${listo(q)&&!no?'pri':''}" ${listo(q)&&puede(s,p,q)?dm({q,p}):'disabled'}>${t}</button>`;

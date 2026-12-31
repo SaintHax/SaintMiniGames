@@ -72,7 +72,7 @@ function hostRecibe(c,m){
     if(g&&g.id===c.peer&&!g.fuera){salaCambia();if(M.s)enviaEstado(c.peer);return}
     if(g){const viejo=RED.con[g.id];if(viejo&&viejo!==c){delete RED.con[g.id];try{viejo.close()}catch(e){}}
       const antes=g.id;g.id=c.peer;g.fuera=false;M.jug.forEach(j=>{if(j.red===antes)j.red=c.peer});avisa(g.nom+' ha vuelto')}
-    else{if(RED.gente.filter(x=>!x.fuera).length>=(pr?pr.max:12)){manda(c,{t:'error',x:'La sala está llena.'});return}
+    else{if(RED.gente.filter(x=>!x.fuera).length>=(pr?pr.max:Math.max(12,JUEGOS[M.id]?.max||0))){manda(c,{t:'error',x:'La sala está llena.'});return}
       let nom=limpiaNom(m.nom),b=nom,k=2;while(RED.gente.some(x=>x.nom===nom))nom=b.slice(0,11)+' '+k++;
       RED.gente.push(g={id:c.peer,tok,nom,n:RED.sig++});avisa(nom+' ha entrado en la sala')}
     salaCambia();if(pr)pr.entra(g);if(M.s)cambio(true);return}
@@ -94,7 +94,7 @@ const fuera=j=>!!j.red&&j.red!=='host'&&!RED.con[j.red];
 /* Cambios en la sala: el anfitrión redibuja y avisa a todos */
 function salaCambia(){
   if(RED.rol!=='host')return;
-  const x={t:'sala',cod:RED.cod,gente:RED.gente.map(g=>({nom:g.nom,fuera:g.fuera,i:g.n,h:propio()?huella(g.tok):undefined})),id:M.id,ops:M.ops,nivel:M.nivel,cpus:M.cpus,jugando:!!M.s||!!propio()&&propio().activa()};
+  const x={t:'sala',cod:RED.cod,gente:RED.gente.map(g=>({nom:g.nom,fuera:g.fuera,i:g.n,h:propio()?huella(g.tok):undefined})),id:M.id,ops:M.ops,nivel:M.nivel,cpus:M.cpus,bots:propio()?undefined:botsSala().slice(0,M.cpus),jugando:!!M.s||!!propio()&&propio().activa()};
   for(const c of Object.values(RED.con))manda(c,{...x,yo:RED.gente.findIndex(g=>g.id===c.peer)});
   if(M.pant==='sala')verSala();
 }
