@@ -29,7 +29,7 @@ function dialogo(tit,html,bot){ // bot: [[texto, función, clase]]
 const reglas=id=>dialogo(JUEGOS[id].nombre,`<ul>${JUEGOS[id].reglas.map(r=>`<li>${r}</li>`).join('')}</ul>`,[['Entendido',null,'pri']]);
 
 /* ---------- Portada ---------- */
-function pon(html,pant){M.pant=pant;document.body.className=pant;app.innerHTML=html;scrollTo(0,0)}
+function pon(html,pant){if(M.pant!==pant)estrena();M.pant=pant;document.body.className=pant;app.innerHTML=html;scrollTo(0,0)}
 function inicio(){
   clearTimeout(cron);const p=lee('partida2',null);
   pon(`<header class="porta"><img src="img/corona.png" alt="" width="132" height="132"><h1>SaintMiniGames</h1>${AVA.boton(lee('nom','')||'Tu avatar')}
@@ -185,12 +185,14 @@ function programa(d=0){
 }
 function mia(m){ // jugada hecha desde esta pantalla
   if(M.modo==='cliente'){if(Date.now()-M.espera<2500)return;M.espera=Date.now();manda(RED.host,{t:'act',m});return}
-  juega(J().siempre?m.p:quienSoy(),m);
+  /* en el mismo dispositivo, un doble toque no juega también por el siguiente */
+  const s=M.s,t=s.t;if(!J().siempre&&compartido()&&performance.now()-M.pasa<350)return;
+  if(juega(J().siempre?m.p:quienSoy(),m)&&s.t!==t)M.pasa=performance.now();
 }
 /* ---------- Mesa ---------- */
 function partida(){
   pon(`<div class="barra"><button class="ic" id="atras" aria-label="Salir">${IC.atras}</button><h1>${J().nombre}</h1><button class="ic" id="son" aria-label="Sonido">${mudo?IC.mudo:IC.son}</button><button class="ic" id="ayuda">Reglas</button></div>
-  <div class="jugs" id="jugs"></div><div class="msg" id="msg" aria-live="polite"></div><main id="mesa"></main><div class="adorno" aria-hidden="true"><svg viewBox="0 0 160 110">${ARTE[M.id]}</svg></div>`,'mesa');document.body.classList.add('g-'+M.id);clearTimeout(tAnim);M.anim=0;M.prK=null;
+  <div class="jugs" id="jugs"></div><div class="msg" id="msg" aria-live="polite"></div><main id="mesa"></main><div class="adorno" aria-hidden="true"><svg viewBox="0 0 160 110">${ARTE[M.id]}</svg></div>`,'mesa');document.body.classList.add('g-'+M.id);estrena();clearTimeout(tAnim);M.anim=0;M.prK=null;
   $('#atras').onclick=salir;$('#ayuda').onclick=()=>reglas(M.id);
   $('#son').onclick=()=>{mudo=!mudo;guarda('mudo',mudo);$('#son').innerHTML=mudo?IC.mudo:IC.son};
 }
@@ -226,7 +228,7 @@ function pinta(fresco){
     if($('#otro'))$('#otro').onclick=()=>{M.s=null;if(M.modo==='host'){RED.gente=RED.gente.filter(x=>!x.fuera);salaCambia();verSala()}else inicio()};
   }else $('#msg').innerHTML=`<p class="tu">${s.tit?`<b>${esc(s.tit)}</b>`:g.lema&&g.lema(s)?g.lema(s):rit&&mov===yo&&!compartido()?'<b>Tu turno</b>':puede?(compartido()?`Turno de <b>${esc(M.jug[yo].nom)}</b>`:'<b>Tu turno</b>'):t.length?`Turno de <b>${t.map(p=>esc(M.jug[p].nom)).join(' y ')}</b>`:''}</p><p>${texto(s.msg)||(yo<0&&M.modo==='cliente'?'Estás viendo la partida':'')}</p>${g.pie&&!tapa?g.pie(s,yo,{...M.u,puede}):''}`;
   if(tapa){mesa.innerHTML=`<div class="tapa"><h2>Pásale el dispositivo a ${esc(M.jug[yo].nom)}</h2><p>Que no mire nadie más.</p><button class="bt pri gr" id="listo">Soy ${esc(M.jug[yo].nom)}, ver mi juego</button></div>`;
-    $('#listo').onclick=()=>{M.visto=yo;pinta(false);programa()};return}
+    $('#listo').onclick=()=>{M.visto=yo;estrena();pinta(false);programa()};return}
   /* tablero con animación: se recuerda dónde estaba cada pieza y se mueve hasta su nuevo sitio */
   const viejo={},vf={};mesa.querySelectorAll('.tk').forEach(e=>viejo[e.dataset.k]=[+e.dataset.x,+e.dataset.y]);mesa.querySelectorAll('[data-f]').forEach(e=>vf[e.dataset.f]=e.getBoundingClientRect());
   const foco=document.activeElement&&mesa.contains(document.activeElement)?[document.activeElement.id,document.activeElement.dataset.m,document.activeElement.dataset.u,document.activeElement.value]:null;
@@ -275,7 +277,15 @@ const deja=e=>{const l=lleva;if(!l||e.pointerId!==l.id)return;lleva=null;if(!l.n
   else vuelve();
   setTimeout(vuelve,900)};
 addEventListener('pointerup',deja);addEventListener('pointercancel',deja);
-app.addEventListener('click',e=>{if(e.target.closest('[data-ava]'))return AVA.pulsa();if(!saltaClic)pulsa(e.detail&&!e.target.closest('[data-m],[data-u]')?{target:document.elementFromPoint(e.clientX,e.clientY)||e.target}:e)}); // si la mesa se redibuja justo al pulsar, cuenta lo que hay debajo
+/* El toque que abre una pantalla no puede jugar en ella: ni ese mismo clic, ni soltar el dedo, ni el segundo de un doble toque.
+   Cada vez que aparece una mesa (o se destapa) se anota la hora, y solo valen los toques que empiezan después. */
+let nace=0,baja=0,sobre=false;const estrena=()=>{nace=performance.now()};
+const pausa=()=>['inicio','prep','espera','sala'].includes(M.pant)?220:450;
+for(const n of ['pointerdown','click'])addEventListener(n,e=>{const t=performance.now();if(!e.target.closest)return;if(n==='pointerdown'){baja=t;sobre=!!e.target.closest('[data-m],[data-u]')}
+  if(!e.isTrusted||n==='click'&&!e.detail||!e.target.closest('#app'))return;
+  if((n==='click'?baja:t)<nace+pausa()){e.stopImmediatePropagation();e.preventDefault()}},true);
+app.addEventListener('click',e=>{if(!e.target.isConnected)return; // el botón ya hizo lo suyo y cambió la pantalla
+  if(e.target.closest('[data-ava]'))return AVA.pulsa();if(!saltaClic)pulsa(e.detail&&sobre&&!e.target.closest('[data-m],[data-u]')?{target:document.elementFromPoint(e.clientX,e.clientY)||e.target}:e)}); // si la mesa se redibuja justo al pulsar, cuenta lo que hay debajo
 addEventListener('keydown',e=>{
   if(M.pant!=='mesa'||dlg.open||e.ctrlKey||e.metaKey||e.altKey)return;
   if(J().teclaVivo&&!(e.target.closest('button')&&!e.target.closest('.gr')&&e.key===' '))J().teclaVivo(e);

@@ -71,7 +71,7 @@ JUEGOS.stack.arranca=modo=>{
   const mide=()=>{const d=Math.min(2,devicePixelRatio||1);W=caja.clientWidth;H=caja.clientHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0)};
   const dice=(t,x='')=>{const e=$('#st-t');e.innerHTML=t?`<b>${t}</b>${x?`<span>${x}</span>`:''}`:'';if(t)e.animate([{transform:'scale(.9)',opacity:.4},{transform:'scale(1.08)',opacity:1},{transform:'scale(1)',opacity:1}],{duration:300,easing:'ease-out'})};
   const datos=()=>{const r=rec();$('#st-n').textContent=s.n;$('#st-r').textContent=MODOS[modo][0]+(modo==='ascenso'?` · ${100+Math.floor(s.n/25)*20} %`:'')+(r.n?` · Récord: ${r.n}`:'')};
-  const otra=()=>{s=nueva(modo);caen=[];ondas=[];crece=null;cam=0;esc=0;fin=0;listo=false;$('#st-f').hidden=true;caja.classList.remove('acabo');datos();dice('')};
+  const otra=()=>{estrena();s=nueva(modo);caen=[];ondas=[];crece=null;cam=0;esc=0;fin=0;listo=false;$('#st-f').hidden=true;caja.classList.remove('acabo');datos();dice('')};
   const quieto=()=>document.hidden||dlg.open;
   const acaba=t=>{const v=rec(),nuevo=s.n>v.n;guarda('stack',{...records(),[modo]:{n:Math.max(v.n,s.n),p:Math.max(v.p||0,s.perf)}});fin=.001;toca('gameover');datos();caja.classList.add('acabo');
     dice(nuevo?'¡Nuevo récord!':t,`${s.perf} ${s.perf===1?'perfecto':'perfectos'}`)};
