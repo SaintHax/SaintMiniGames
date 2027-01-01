@@ -15,9 +15,14 @@ const J=()=>JUEGOS[M.id];
 /* ---------- Avisos, sonido y diálogos ---------- */
 let tAviso;function avisa(t){const a=$('#aviso');a.textContent=t;a.className='ver';clearTimeout(tAviso);tAviso=setTimeout(()=>a.className='',3600)}
 let audio,mudo=lee('mudo',false);
+/* nota: [frecuencia, cuándo, duración, frecuencia final, tipo de onda o 'ruido', fuerza] */
+let bufRuido;const ruido=()=>{if(!bufRuido){bufRuido=audio.createBuffer(1,audio.sampleRate,audio.sampleRate);const d=bufRuido.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return bufRuido};
 function suena(q,vol=1){if(mudo)return;try{audio=audio||new (window.AudioContext||webkitAudioContext)();if(audio.state==='suspended')audio.resume();
-  ({pon:[[330,0,.07]],turno:[[520,0,.08],[700,.09,.1]],bola:[[900,0,.035]],tronera:[[220,0,.07],[150,.06,.12]],bolo:[[420,0,.05],[610,.02,.06],[330,.05,.07]],bumper:[[640,0,.05],[960,.03,.05]],diana:[[760,0,.05],[1140,.05,.08]],luz:[[1040,0,.06]],goma:[[300,0,.05]],muro:[[170,0,.03]],giro:[[1250,0,.02]],portal:[[400,0,.08],[800,.06,.1]],lanza:[[160,0,.06],[320,.05,.1]],pala:[[120,0,.03]],perdida:[[300,0,.12],[200,.12,.2],[130,.3,.3]],premio:[[660,0,.08],[880,.08,.08],[1320,.16,.16]],dado:[[180,0,.04],[230,.06,.04],[200,.13,.05]],gana:[[523,0,.12],[659,.13,.12],[784,.26,.12],[1046,.39,.28]],pierde:[[330,0,.16],[262,.17,.28]]}[q]||(Array.isArray(q)?q:[])).forEach(([f,t,d])=>{
-    const o=audio.createOscillator(),g=audio.createGain(),h=audio.currentTime+t;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(Math.max(.002,.13*vol),h);g.gain.exponentialRampToValueAtTime(.001,h+d);o.connect(g).connect(audio.destination);o.start(h);o.stop(h+d+.02)})}catch(e){}}
+  ({pon:[[330,0,.07]],turno:[[520,0,.08],[700,.09,.1]],bola:[[900,0,.035]],tronera:[[220,0,.07],[150,.06,.12]],bolo:[[420,0,.05],[610,.02,.06],[330,.05,.07]],bumper:[[640,0,.05],[960,.03,.05]],diana:[[760,0,.05],[1140,.05,.08]],luz:[[1040,0,.06]],goma:[[300,0,.05]],muro:[[170,0,.03]],giro:[[1250,0,.02]],portal:[[400,0,.08],[800,.06,.1]],lanza:[[160,0,.06],[320,.05,.1]],pala:[[120,0,.03]],perdida:[[300,0,.12],[200,.12,.2],[130,.3,.3]],premio:[[660,0,.08],[880,.08,.08],[1320,.16,.16]],dado:[[180,0,.04],[230,.06,.04],[200,.13,.05]],gana:[[523,0,.12],[659,.13,.12],[784,.26,.12],[1046,.39,.28]],pierde:[[330,0,.16],[262,.17,.28]]}[q]||(Array.isArray(q)?q:[])).forEach(([f,t,d,f2=0,tipo='triangle',fuerza=1])=>{
+    const g=audio.createGain(),h=audio.currentTime+t,fin=h+d;let o;
+    if(tipo==='ruido'){o=audio.createBufferSource();o.buffer=ruido();const q=audio.createBiquadFilter();q.type='lowpass';q.frequency.setValueAtTime(f,h);q.frequency.exponentialRampToValueAtTime(f2||f,fin);o.connect(q).connect(g)}
+    else{o=audio.createOscillator();o.type=tipo;o.frequency.setValueAtTime(f,h);if(f2)o.frequency.exponentialRampToValueAtTime(f2,fin);o.connect(g)}
+    g.gain.setValueAtTime(Math.min(.6,Math.max(.002,.13*vol*fuerza)),h);g.gain.exponentialRampToValueAtTime(.001,h+d);g.connect(audio.destination);o.start(h);o.stop(h+d+.02)})}catch(e){}}
 function dialogo(tit,html,bot){ // bot: [[texto, función, clase]]
   dlg.innerHTML=`<h2>${tit}</h2>${html}<div class="fila">${bot.map((b,i)=>`<button class="bt ${b[2]||''}" data-b="${i}">${b[0]}</button>`).join('')}</div>`;
   dlg.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{dlg.close();const f=bot[b.dataset.b][1];f&&f()});if(!dlg.open)dlg.showModal()}
@@ -30,7 +35,7 @@ function inicio(){
   pon(`<header class="porta"><img src="img/corona.png" alt="" width="132" height="132"><h1>SaintMiniGames</h1>${AVA.boton(lee('nom','')||'Tu avatar')}
     <form id="unir"><label for="cod">Código de sala</label><div><input id="cod" maxlength="5" placeholder="ABCDE" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="bt pri">Entrar</button></div></form></header>
     ${p&&JUEGOS[p.id]?`<button class="seguir" id="seguir">Continuar tu partida de ${JUEGOS[p.id].nombre}</button>`:''}
-    <main class="juegos">${Object.entries(JUEGOS).map(([id,g])=>`<button class="jg" data-j="${id}"><svg viewBox="0 0 ${g.ancho||160} 110" aria-hidden="true">${ARTE[g.ancho?id+'Portada':id]}</svg><b>${g.nombre}</b><span>${g.max===1?'1 jugador':g.min===g.max?'2 jugadores':`De ${g.min} a ${g.max} jugadores`}</span></button>`).join('')}</main>`,'inicio');
+    <main class="juegos">${Object.entries(JUEGOS).map(([id,g])=>`<button class="jg" data-j="${id}"><svg viewBox="0 0 160 110" aria-hidden="true">${ARTE[id]}</svg>${g.ancho?`<svg class="ancha" viewBox="0 0 ${g.ancho} 110" aria-hidden="true">${ARTE[id+'Portada']}</svg>`:''}<b>${g.nombre}</b><span>${g.max===1?'1 jugador':g.min===g.max?'2 jugadores':`De ${g.min} a ${g.max} jugadores`}</span></button>`).join('')}</main>`,'inicio');
   app.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>prepara(b.dataset.j));
   $('#unir').onsubmit=ev=>{ev.preventDefault();unirse($('#cod').value)};
   if(p&&$('#seguir'))$('#seguir').onclick=()=>{Object.assign(M,p,{u:{},visto:-1,espera:0,fxn:p.s.fx?p.s.fx.n:0,nt:p.s.nt||0,tn:p.s.tiro?p.s.tiro.n:0,contada:false});partida();cambio(true)};
@@ -241,7 +246,7 @@ function pinta(fresco){
       if(M.modo!=='cliente'){w.forEach(p=>M.marc[p]++)}
       suena(!w.length||yoG||compartido()?'gana':'pierde')}}
     else if(rit){if(rit.tira)suena('dado');if(rit.fx)suena(rit.at.slice(1).map((m,i)=>[rit.fx.salto&&i===rit.at.length-2?660:392,m/1000,.05]),.6)}
-    else{const tp=puede+'|'+yo;if(!tras||puede&&tp!==turnoPrevio)suena(g.son?g.son(s):nuevoDado?'dado':puede&&tp!==turnoPrevio?'turno':'pon');turnoPrevio=tp}
+    else{const tp=puede+'|'+yo;if(!tras||puede&&tp!==turnoPrevio)suena(g.son?g.son(s,puede&&tp!==turnoPrevio):nuevoDado?'dado':puede&&tp!==turnoPrevio?'turno':'pon');turnoPrevio=tp}
   }
   M.fxn=s.fx?s.fx.n:0;M.nt=s.nt||0;
 }

@@ -39,7 +39,7 @@ input:hover,input:focus,select:hover{border-color:var(--cyan);outline:none}optio
 .fila{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}.fila input{width:auto;flex:1 1 170px}
 .nota{font-size:.93em;color:var(--muted)}
 
-/* Portada: la rejilla llena todo el alto y no deja huecos (18 juegos y Garabato, que ocupa el resto de su fila) */
+/* Portada: la rejilla llena todo el alto y no deja huecos (20 juegos en filas de 5 y de 2; en filas de 3, Garabato ocupa dos sitios) */
 .porta{display:flex;align-items:center;gap:clamp(12px,1.5vw,28px);padding:clamp(12px,2.4vh,28px) 0}
 .porta img{width:clamp(64px,10.5vh,116px);height:auto}.porta h1{flex:1;font-size:clamp(30px,6.2vh,64px);background:var(--hl);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:.08em}
 #unir{display:flex;align-items:center;gap:14px}#unir label{color:var(--muted);font-weight:600}#unir div{display:flex;gap:8px}#unir input{width:132px;padding:6px 8px;text-align:center;text-transform:uppercase;letter-spacing:.14em;text-indent:.14em}
@@ -48,11 +48,11 @@ input:hover,input:focus,select:hover{border-color:var(--cyan);outline:none}optio
 .jg{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:22px;padding:clamp(10px,1.4vh,18px) clamp(14px,1.1vw,24px);background:var(--glass);text-align:left;transition:transform .18s,background-color .18s}
 .jg:hover{transform:translateY(-3px);background:var(--glass-hi)}.jg>svg{flex:1 1 0px;width:100%;height:0;contain:size;min-height:58px;display:block;margin-bottom:clamp(6px,1vh,12px)}
 .jg b{font-size:clamp(16px,1.05vw,22px);font-weight:700;line-height:1.25}.jg span{font-size:clamp(13.500px,.8vw,17px);color:var(--muted)}
-.jg[data-j=garabato]{grid-column:span 2}
-@media(max-width:1000px){.juegos{grid-template-columns:repeat(3,minmax(0,1fr))}.jg[data-j=garabato]{grid-column:span 3}}
+.jg>svg.ancha{display:none}
+@media(max-width:1000px){.juegos{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(min-width:561px) and (max-width:1000px){.jg[data-j=garabato]{grid-column:span 2}.jg[data-j=garabato]>svg{display:none}.jg[data-j=garabato]>svg.ancha{display:block}}
 @media(max-width:1000px){.porta h1{font-size:clamp(26px,3.8vw,40px);white-space:nowrap}#unir input{width:112px}}
 @media(max-width:760px){.porta{flex-wrap:wrap}.porta h1{font-size:clamp(26px,8.4vw,44px)}#unir{width:100%;justify-content:space-between;gap:10px}#unir div{flex:1;max-width:260px}#unir input{flex:1;width:0}}
-@media(max-width:560px){.juegos{grid-template-columns:repeat(2,minmax(0,1fr))}.jg[data-j=garabato]{grid-column:span 2}.porta img{width:56px}}
+@media(max-width:560px){.juegos{grid-template-columns:repeat(2,minmax(0,1fr))}.porta img{width:56px}}
 
 /* Barra superior */
 .barra{display:flex;align-items:center;gap:8px;padding:clamp(10px,1.8vh,18px) 0}.barra h1{flex:1;font-size:clamp(20px,3.200vh,32px);padding-left:4px}
@@ -291,3 +291,13 @@ dialog.ave{width:min(1040px,calc(100vw - 24px));height:min(620px,94dvh);max-heig
 @media(max-width:900px) and (orientation:portrait){dialog.ave{height:min(900px,94dvh)}.ave-o{grid-area:auto}dialog.ave[open]{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}.ave-v{grid-template-columns:clamp(110px,34vw,190px) minmax(0,1fr);gap:10px 14px}.ave-g{grid-row:1/3}.ave-v input{align-self:end}.ave-v .bt{align-self:start}.ave-p{flex-wrap:nowrap;overflow:auto hidden;scrollbar-width:none}.ave-l{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}.ave-c div{flex-wrap:nowrap;overflow:auto hidden;scrollbar-width:none}.ave-c button{flex:none}}
 @media(max-height:560px) and (orientation:landscape){dialog.ave{height:97dvh}dialog.ave[open]{grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:8px 14px}.ave-v{gap:7px}.ave-g{width:min(170px,42dvh);margin:auto}.ave-v input,.ave-v .bt,.ave-b .bt{min-height:36px}.ave-o{gap:7px}.ave-p,.ave-c div{flex-wrap:nowrap;overflow:auto hidden;scrollbar-width:none}.ave-c span{display:none}.ave-c button{flex:none;width:28px;height:28px}.ave-l{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}}
 @media(max-width:1000px){.porta .avb b{display:none}.porta h1{font-size:clamp(22px,3.100vw,34px)}}@media(max-width:760px){.porta{row-gap:12px;column-gap:10px}.porta h1{font-size:clamp(20px,6.400vw,34px)}.porta .avb .ava{width:44px;height:44px}.porta .avb .avl{left:28px}#unir{order:3}}
+/* Cocodrilo: la cabeza baja y el morro, que abierto se ve de frente, se alarga hasta tapar los dientes */
+.g-coco{--mw:calc(100dvh - 104px)}.coco{max-width:940px;touch-action:manipulation}.coco .cab,.coco .morro{transition:transform .75s cubic-bezier(.3,1.35,.5,1)}.coco .morro{transform-origin:120px 50px}
+.coco.mord .cab{transform:translateY(38px)}.coco.mord .morro{transform:scaleY(2.13)}.coco.mord .cab,.coco.mord .morro{transition:transform .12s cubic-bezier(.6,0,1,.7) .17s}.coco.mord .golpe{animation:golpe .42s .29s}
+@keyframes golpe{0%{transform:translateY(0)}18%{transform:translate(-3px,6px)}40%{transform:translate(3px,-3px)}62%{transform:translate(-2px,2px)}82%{transform:translate(1px,-1px)}}
+.coco .parp{transition:transform .2s}.coco.mord .parp{transform:translateY(6px)}.coco .iris{transform-origin:0 2px;animation:pestana 5.5s infinite}@keyframes pestana{0%,95%,100%{transform:none}97.5%{transform:scaleY(.06)}}
+.coco .cab,.coco .zo:not([data-m]),.coco .hund{pointer-events:none}.coco .zo[data-m]{cursor:pointer}.coco .dt{outline:none}.coco .dd{transition:transform .4s cubic-bezier(.3,1.5,.5,1) calc(.2s + var(--i)*30ms),filter .2s}.coco .hund .dd{transform:translateY(18px);filter:brightness(.72);transition:transform .13s ease-in,filter .2s}.coco .malo .dd{filter:none}
+.coco .hueco{transition:stroke .2s;stroke:transparent;stroke-width:2.200}.coco .ok{cursor:pointer}.coco .ok .hueco{stroke:var(--tu)}.coco .ok:focus-visible .hueco{stroke:#fff;stroke-width:4}@media(hover:hover){.coco .ok:hover .dd{transform:translateY(3px);filter:drop-shadow(0 0 3px var(--tu));transition:transform .12s,filter .12s}}
+.jr:has(.elim){opacity:.5}.jr:has(.elim) i.ava{filter:grayscale(1)}.jr:has(.elim) b{text-decoration:line-through}
+@media(min-width:640px) and (max-height:560px){.g-coco{--mw:calc(100dvh - 74px)}}
+@media(max-width:999px) and (min-height:561px){.g-coco:has(.fin) .coco{width:min(100%,100dvh - 420px)}}@media(max-width:480px) and (min-height:561px){.g-coco:has(.fin) .coco{width:min(100%,max(170px,100dvh - 465px))}}
