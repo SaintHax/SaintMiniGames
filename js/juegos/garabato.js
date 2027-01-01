@@ -1,5 +1,5 @@
 /* Garabato: dibujar y adivinar, de 2 a 16 personas online. El juego está en js/garabato; aquí solo se da de alta. */
-JUEGOS.garabato={nombre:'Garabato',min:2,max:16,propia:true,ancho:340,reglas:[
+JUEGOS.garabato={nombre:'Garabato',min:2,max:16,propia:true,reglas:[
   '<b>Adivina</b>: una persona dibuja y las demás escriben qué es. Cuanto antes aciertes, más puntos; quien dibuja también gana puntos si le aciertan.',
   '<b>Relámpago</b>: lo mismo en 20 segundos. Cada acierto seguido multiplica tus puntos.',
   '<b>Caos</b>: lo mismo, pero cada dibujo tiene una sorpresa.',

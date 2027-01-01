@@ -35,7 +35,7 @@ function inicio(){
   pon(`<header class="porta"><img src="img/corona.png" alt="" width="132" height="132"><h1>SaintMiniGames</h1>${AVA.boton(lee('nom','')||'Tu avatar')}
     <form id="unir"><label for="cod">Código de sala</label><div><input id="cod" maxlength="5" placeholder="ABCDE" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="bt pri">Entrar</button></div></form></header>
     ${p&&JUEGOS[p.id]?`<button class="seguir" id="seguir">Continuar tu partida de ${JUEGOS[p.id].nombre}</button>`:''}
-    <main class="juegos">${Object.entries(JUEGOS).map(([id,g])=>`<button class="jg" data-j="${id}"><svg viewBox="0 0 160 110" aria-hidden="true">${ARTE[id]}</svg>${g.ancho?`<svg class="ancha" viewBox="0 0 ${g.ancho} 110" aria-hidden="true">${ARTE[id+'Portada']}</svg>`:''}<b>${g.nombre}</b><span>${g.max===1?'1 jugador':g.min===g.max?'2 jugadores':`De ${g.min} a ${g.max} jugadores`}</span></button>`).join('')}</main>`,'inicio');
+    <main class="juegos">${Object.entries(JUEGOS).map(([id,g])=>`<button class="jg" data-j="${id}"><svg viewBox="0 0 160 110" aria-hidden="true">${ARTE[id]}</svg><b>${g.nombre}</b><span>${g.max===1?'1 jugador':g.min===g.max?'2 jugadores':`De ${g.min} a ${g.max} jugadores`}</span></button>`).join('')}</main>`,'inicio');
   app.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>prepara(b.dataset.j));
   $('#unir').onsubmit=ev=>{ev.preventDefault();unirse($('#cod').value)};
   if(p&&$('#seguir'))$('#seguir').onclick=()=>{Object.assign(M,p,{u:{},visto:-1,espera:0,fxn:p.s.fx?p.s.fx.n:0,nt:p.s.nt||0,tn:p.s.tiro?p.s.tiro.n:0,contada:false});partida();cambio(true)};
@@ -174,7 +174,7 @@ function plazo(s,d){const k=(s.nt||0)+'|'+s.t;if(M.prK!==k){M.prK=k;M.prT=Date.n
 function programa(d=0){
   clearTimeout(cron);const g=J(),s=M.s;if(!s||s.over||M.modo==='cliente'||g.directo)return;
   if(s.auto){let ms=s.auto+d;
-    if(g.siempre){const k=M.num+'|'+s.k;if(M.auK!==k){M.auK=k;M.auT=Date.now()+ms}ms=Math.max(0,M.auT-Date.now())} // el reloj no vuelve a empezar al redibujar
+    if(g.siempre){const k=M.num+'|'+s.k;if(M.auK!==k){M.auK=k;M.auT=Date.now()+ms}ms=Math.max(0,M.auT-Date.now());if(g.salta&&g.salta(s))ms=Math.min(ms,400)} // el reloj no vuelve a empezar al redibujar
     const va=()=>{if(g.siempre&&M.modo!=='host'&&($('#dlg').open||document.hidden)){cron=setTimeout(va,500);return}g.tic(s,p=>M.jug[p].cpu?M.nivel:fuera(M.jug[p])?1:-1);cambio(true)};cron=setTimeout(va,ms);return}
   const t=g.turnos(s),auto=p=>M.jug[p].cpu||fuera(M.jug[p]),p=t.find(auto);
   if(p!==undefined){cron=setTimeout(()=>{const v=copia(s);const m=g.ia(g.vista?g.vista(v,p,true):v,p,M.jug[p].cpu?M.nivel:1);
@@ -216,22 +216,22 @@ function pinta(fresco){
   if(!tapa&&yo>=0&&compartido())M.visto=yo;
   $('#jugs').classList.toggle('giro',yo===1&&!compartido());
   const muchos=M.jug.length>6,corre=$('#jugs>div')?.scrollLeft||0,baja=$('#jugs>div')?.scrollTop||0;$('#jugs').classList.toggle('muchos',muchos);
-  if(muchos)$('#jugs').innerHTML=`<p>Números que faltan</p><div>`+g.orden(s,yo).map(i=>{const j=M.jug[i];return `<div class="jr ${over&&over.g.includes(i)?'gana':''} ${!j.cpu&&(j.fuera||M.modo==='host'&&fuera(j))?'ido':''}" style="--c:${col[i]}">${AVA.cara(j.av,j.nom)}<b>${i===yo?'Tú':esc(j.nom)}</b><span>${g.info(s,i)}</span></div>`}).join('')+'</div>',$('#jugs>div').scrollTo(corre,baja);
+  if(muchos)$('#jugs').innerHTML=`<p>${g.cab||'Números que faltan'}</p><div>`+g.orden(s,yo).map(i=>{const j=M.jug[i];return `<div class="jr ${over&&over.g.includes(i)?'gana':''} ${!j.cpu&&(j.fuera||M.modo==='host'&&fuera(j))?'ido':''}" style="--c:${col[i]}">${AVA.cara(j.av,j.nom)}<b>${i===yo?'Tú':esc(j.nom)}</b><span>${g.info(s,i)}</span></div>`}).join('')+'</div>',$('#jugs>div').scrollTo(corre,baja);
   else $('#jugs').innerHTML=M.jug.map((j,i)=>`<div class="jr ${t.includes(i)&&!g.directo?'act':''} ${over&&over.g.includes(i)?'gana':''}" style="--c:${col[i]}">${AVA.cara(j.av,j.nom)}<div><b>${esc(j.nom)}${i===yo&&!compartido()?' (tú)':''}</b><span>${[!j.cpu&&(j.fuera||(M.modo==='host'&&fuera(j)))?'Desconectado':'',g.info?g.info(s,i):'',j.cpu?'CPU':'',M.marc[i]?`${M.marc[i]} ${M.marc[i]===1?'victoria':'victorias'}`:''].filter(Boolean).join(' · ')}</span>${g.bajo?g.bajo(s,i):''}</div></div>`).join('');
   /* mensaje: resultado, turno y última jugada */
   if(over){
-    const w=over.g,yoG=w.includes(yo)&&!compartido(),tit=!w.length?'Empate':yoG?'¡Has ganado!':w.map(p=>esc(M.jug[p].nom)).join(' y ')+(w.length>1?' ganan':' gana');
+    const w=over.g,yoG=w.includes(yo)&&!compartido(),tit=!w.length?'Empate':yoG?'¡Has ganado!':w.map(p=>esc(M.jug[p].nom)).join(', ').replace(/, ([^,]*)$/,' y $1')+(w.length>1?' ganan':' gana');
     $('#msg').innerHTML=`<div class="fin">${w.length&&w.length<5?`<div class="avs">${w.map(p=>AVA.cara(M.jug[p].av,M.jug[p].nom,col[p])).join('')}</div>`:''}<h2>${tit}</h2>${s.msg?`<p>${texto(s.msg)}</p>`:''}<div class="fila">${M.modo==='cliente'?'<p>Esperando a que el anfitrión empiece otra…</p>':`<button class="bt pri" id="rev">Jugar otra vez</button><button class="bt" id="otro">${M.modo==='host'?'Volver a la sala':'Cambiar de juego'}</button>`}</div></div>`;
     if($('#rev'))$('#rev').onclick=()=>{if(M.modo==='host'){sientaSala();if(M.jug.length<g.min){M.s=null;salaCambia();verSala();return avisa('Falta gente para otra partida.')}}empieza()};
     if($('#otro'))$('#otro').onclick=()=>{M.s=null;if(M.modo==='host'){RED.gente=RED.gente.filter(x=>!x.fuera);salaCambia();verSala()}else inicio()};
-  }else $('#msg').innerHTML=`<p class="tu">${g.lema?g.lema(s):rit&&mov===yo&&!compartido()?'<b>Tu turno</b>':puede?(compartido()?`Turno de <b>${esc(M.jug[yo].nom)}</b>`:'<b>Tu turno</b>'):t.length?`Turno de <b>${t.map(p=>esc(M.jug[p].nom)).join(' y ')}</b>`:''}</p><p>${texto(s.msg)||(yo<0&&M.modo==='cliente'?'Estás viendo la partida':'')}</p>${g.pie&&!tapa?g.pie(s,yo,{...M.u,puede}):''}`;
+  }else $('#msg').innerHTML=`<p class="tu">${s.tit?`<b>${esc(s.tit)}</b>`:g.lema&&g.lema(s)?g.lema(s):rit&&mov===yo&&!compartido()?'<b>Tu turno</b>':puede?(compartido()?`Turno de <b>${esc(M.jug[yo].nom)}</b>`:'<b>Tu turno</b>'):t.length?`Turno de <b>${t.map(p=>esc(M.jug[p].nom)).join(' y ')}</b>`:''}</p><p>${texto(s.msg)||(yo<0&&M.modo==='cliente'?'Estás viendo la partida':'')}</p>${g.pie&&!tapa?g.pie(s,yo,{...M.u,puede}):''}`;
   if(tapa){mesa.innerHTML=`<div class="tapa"><h2>Pásale el dispositivo a ${esc(M.jug[yo].nom)}</h2><p>Que no mire nadie más.</p><button class="bt pri gr" id="listo">Soy ${esc(M.jug[yo].nom)}, ver mi juego</button></div>`;
     $('#listo').onclick=()=>{M.visto=yo;pinta(false);programa()};return}
   /* tablero con animación: se recuerda dónde estaba cada pieza y se mueve hasta su nuevo sitio */
   const viejo={},vf={};mesa.querySelectorAll('.tk').forEach(e=>viejo[e.dataset.k]=[+e.dataset.x,+e.dataset.y]);mesa.querySelectorAll('[data-f]').forEach(e=>vf[e.dataset.f]=e.getBoundingClientRect());
   const foco=document.activeElement&&mesa.contains(document.activeElement)?[document.activeElement.id,document.activeElement.dataset.m,document.activeElement.dataset.u,document.activeElement.value]:null;
   const nuevoDado=!!(rit&&rit.tira);
-  Object.assign(M.u,{gente:compartido()?rango(M.jug.length).filter(i=>!M.jug[i].cpu):null,nom:M.jug.map(j=>esc(j.nom)),ava:M.jug.map(j=>AVA.cara(j.av,j.nom)),col,puede,mueve:mov,giro:yo===1&&!compartido(),ancho:innerWidth,nuevoDado,queda:g.prisa&&g.prisa(s)!=null?plazo(s,durFx())-PRISA:0});
+  Object.assign(M.u,{sincpu:!M.jug.some(j=>j.cpu),gente:compartido()?rango(M.jug.length).filter(i=>!M.jug[i].cpu):null,nom:M.jug.map(j=>esc(j.nom)),ava:M.jug.map(j=>AVA.cara(j.av,j.nom)),col,puede,mueve:mov,giro:yo===1&&!compartido(),ancho:innerWidth,nuevoDado,queda:g.prisa&&g.prisa(s)!=null?plazo(s,durFx())-PRISA:0});
   if(g.vivo)g.vivo(mesa,s,yo,M.u,false);else{mesa.className=fresco?'fresco':'';mesa.innerHTML=g.pinta(s,yo,M.u)}
   if(foco){const e=foco[0]?document.getElementById(foco[0]):[...mesa.querySelectorAll('[data-m],[data-u]')].find(x=>x.dataset.m===foco[1]&&x.dataset.u===foco[2]);if(e){if(foco[0]&&e.value!==undefined&&!fresco)e.value=foco[3];e.focus({preventScroll:true})}}
   if(fresco&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
@@ -279,8 +279,8 @@ app.addEventListener('click',e=>{if(e.target.closest('[data-ava]'))return AVA.pu
 addEventListener('keydown',e=>{
   if(M.pant!=='mesa'||dlg.open||e.ctrlKey||e.metaKey||e.altKey)return;
   if(J().teclaVivo&&!(e.target.closest('button')&&!e.target.closest('.gr')&&e.key===' '))J().teclaVivo(e);
-  if(e.target.matches('input')){if(e.key==='Enter'){const b=e.target.id==='ah-di'?'di':e.target.id.startsWith('ah-')?'pon':0;if(b)app.querySelector(`[data-u='"${b}"']`)?.click()}return}
-  if((e.key==='Enter'||e.key===' ')&&e.target.closest&&e.target.closest('g[data-m]')){e.preventDefault();pulsa(e);return}
+  if(e.target.matches('input')){if(e.key==='Enter'){if(e.target.dataset.intro){e.preventDefault();$(e.target.dataset.intro)?.click();return}const b=e.target.id==='ah-di'?'di':e.target.id.startsWith('ah-')?'pon':0;if(b)app.querySelector(`[data-u='"${b}"']`)?.click()}return}
+  if((e.key==='Enter'||e.key===' ')&&e.target.closest&&e.target.closest('g[data-m],g[data-u]')){e.preventDefault();pulsa(e);return}
   const yo=quienSoy();if(M.s&&!M.s.over&&J().tecla&&yo>=0&&J().turnos(M.s).includes(yo)&&!tapado(yo)){const m=J().tecla(M.s,e.key);if(m!=null)mia(m)}
 });
 /* Sin menú del botón derecho ni copiar; en las casillas de escribir se puede seleccionar y pegar */
